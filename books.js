@@ -1,4 +1,4 @@
-/* The ONNI Bookshop: the catalogue. Each book keeps its own site; the shop opens it. */
+/* The Living Library: the catalogue. Each book keeps its own site; the shop opens it. */
 export const AUTHOR = 'Engr. (Dr.) Joseph Yusuf ONNI';
 export const BOOKS = [
   { id: 'ccc', field: null, theme: 'celestial', emoji: '📜', chapters: 30, unit: 'chapter',

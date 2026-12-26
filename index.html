@@ -3,19 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The ONNI Bookshop: Books by Engr. (Dr.) Joseph Yusuf ONNI</title>
-<meta name="description" content="Step into the ONNI Bookshop: a 3D bookshop holding every book by Engr. (Dr.) Joseph Yusuf ONNI. One free account opens them all, and each book has its own world to walk into.">
+<title>The Living Library: every book by Engr. (Dr.) Joseph Yusuf ONNI</title>
+<meta name="description" content="Step into The Living Library: a 3D library holding every book by Engr. (Dr.) Joseph Yusuf ONNI. One free account opens them all, and each book has its own world to walk into.">
 <meta name="theme-color" content="#1a120c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Living Library">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://onnijoseph.github.io/">
-<meta property="og:site_name" content="The ONNI Bookshop">
-<meta property="og:title" content="The ONNI Bookshop: every book by Engr. (Dr.) Joseph Yusuf ONNI">
+<meta property="og:site_name" content="The Living Library">
+<meta property="og:title" content="The Living Library: every book by Engr. (Dr.) Joseph Yusuf ONNI">
 <meta property="og:description" content="Walk into a 3D bookshop, choose a book and step into its world. One free account opens every book, and each one remembers where you stopped.">
-<meta property="og:image" content="https://onnijoseph.github.io/share.jpg?v=1">
+<meta property="og:image" content="https://onnijoseph.github.io/share.jpg?v=2">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The ONNI Bookshop: a warm 3D bookshop with five glowing books">
+<meta property="og:image:alt" content="The Living Library: a warm 3D library hall with five glowing books">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://onnijoseph.github.io/share.jpg?v=1">
+<meta name="twitter:image" content="https://onnijoseph.github.io/share.jpg?v=2">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
 <style>
 @font-face{font-family:Fraunces;font-weight:700;src:url(fonts/fraunces-latin-700-normal.woff2) format("woff2");font-display:swap}
@@ -46,7 +50,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .lbl.lo{transform:translate(-50%,0)}.lbl.hv b{color:var(--gold)}body.space #labels,body.intro #labels{opacity:0;pointer-events:none}
 /* dock */
 #dock{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:10px max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:grid;gap:10px;justify-items:center;background:linear-gradient(transparent,rgba(10,6,3,.7));transition:opacity .5s,transform .5s}
-body.space #dock,body.intro #dock{opacity:0;transform:translateY(30px);pointer-events:none}
+body.space #dock,body.intro #dock,body.station #dock,body.touring #dock{opacity:0;transform:translateY(30px);pointer-events:none}
 .hint{font:600 12.5px var(--sans);color:rgba(255,248,236,.75);letter-spacing:.02em}
 .chips{display:flex;gap:8px;overflow-x:auto;max-width:100%;padding:2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chip{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px 6px 6px;border-radius:999px;font:700 13px var(--sans)}
@@ -56,7 +60,35 @@ body.space #dock,body.intro #dock{opacity:0;transform:translateY(30px);pointer-e
 #cont.on{display:flex}#cont .t{flex:1;min-width:0}#cont .t small{display:block;font:700 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}#cont .t b{display:block;font:700 15px var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the book space panel */
 #panel{background:rgba(16,10,6,.8);position:fixed;z-index:15;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:min(460px,calc(100vw - 36px));max-height:calc(100vh - 110px);overflow:auto;border-radius:26px;padding:24px;opacity:0;transform:translateY(30px) scale(.98);pointer-events:none;transition:opacity .6s .2s,transform .6s .2s}
-body.space #panel{opacity:1;transform:none;pointer-events:auto}
+body.space #panel,body.station #panel{opacity:1;transform:none;pointer-events:auto}
+body.station #labels{opacity:0;pointer-events:none}
+.now{font:600 11px var(--sans);color:var(--gold);max-width:130px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.now:empty{display:none}
+.tb[hidden]{display:none}
+.hall{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.hb{min-height:40px;padding:0 14px;border-radius:999px;font:700 13px var(--sans)}
+.lbl.st b{color:var(--gold);font-size:12.5px}
+.hear{margin-left:8px;border:1px solid var(--line);background:rgba(255,255,255,.08);border-radius:999px;font:700 11px var(--sans);letter-spacing:.04em;text-transform:none;padding:4px 10px;min-height:28px;color:var(--ink)}
+#sub{position:fixed;left:50%;bottom:max(150px,calc(env(safe-area-inset-bottom) + 150px));transform:translate(-50%,20px);z-index:35;width:min(720px,calc(100vw - 24px));padding:12px 44px 12px 16px;border-radius:18px;opacity:0;pointer-events:none;transition:.4s;text-align:center;background:rgba(10,6,3,.78)}
+#sub.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+body.space #sub,body.station #sub{bottom:auto;top:max(80px,env(safe-area-inset-top));}
+#sub .tag{display:block;font:700 10px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:4px}
+#sub p{margin:0;font:italic 400 clamp(16px,2.2vw,20px)/1.4 var(--display);min-height:1.4em}
+#subX{position:absolute;right:6px;top:6px;border:0;background:none;font-size:16px;min-width:36px;min-height:36px}
+#tourbar{position:fixed;left:50%;top:max(70px,env(safe-area-inset-top));transform:translate(-50%,-80px);z-index:36;display:flex;gap:12px;align-items:center;padding:6px 6px 6px 16px;border-radius:999px;font:700 13px var(--sans);transition:.4s;opacity:0;pointer-events:none}
+body.touring #tourbar{transform:translate(-50%,0);opacity:1;pointer-events:auto}#tourbar button{border:0;border-radius:999px;background:var(--gold);color:#2a1a0c;font:800 13px var(--sans);min-height:36px;padding:0 14px}
+body.touring #sub{top:auto;bottom:max(24px,env(safe-area-inset-bottom))}body.touring #panel{opacity:.0;pointer-events:none}
+#door small.ai{margin-top:6px;font-size:11.5px;opacity:.85}
+.jr{border:1px solid var(--line);border-radius:18px;padding:14px;margin:6px 0 14px;background:rgba(255,255,255,.04)}
+.lv{display:flex;gap:12px;align-items:center}.lv .big{font-size:40px}.lv small{display:block;font:700 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}.lv b{display:block;font:800 24px/1.1 var(--display)}.lv span{font:600 12.5px var(--sans);color:rgba(255,248,236,.8)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.stats div{text-align:center;padding:8px 2px;border-radius:12px;background:rgba(255,255,255,.06)}.stats b{display:block;font:800 20px var(--display)}.stats span{font:600 10.5px var(--sans);color:rgba(255,248,236,.75)}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}.bd{text-align:center;padding:8px 4px;border-radius:12px;background:rgba(255,255,255,.04);opacity:.42;filter:grayscale(1)}.bd.ok{opacity:1;filter:none;background:rgba(243,220,154,.12);border:1px solid var(--line)}
+.bd i{display:block;font-style:normal;font-size:24px}.bd b{display:block;font:700 12px var(--sans)}.bd span{display:block;font:500 10.5px/1.3 var(--sans);color:rgba(255,248,236,.7)}
+.h3{font:800 18px var(--display);margin:6px 0 0}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:4px 0 14px}
+.mc{display:flex;gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);font:700 13.5px var(--sans);min-height:52px}.mc.on{background:var(--gold);color:#2a1a0c;border-color:var(--gold)}.mc i{font-style:normal;font-size:22px}.mc small{display:block;font:600 11px var(--sans);opacity:.8}.mc.static{cursor:default}
+.vol{display:flex;align-items:center;gap:10px;margin-bottom:12px}.vol input{flex:1;min-height:30px;padding:0}
+.k.gold{font:800 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.wq{margin:14px 0 8px;font:italic 400 clamp(22px,4vw,28px)/1.35 var(--display)}.wq cite{display:block;margin-top:8px;font:700 13px var(--sans);font-style:normal;color:var(--gold)}
+.wl{font:600 15px/1.5 var(--sans);margin:0 0 8px}
 #panel .k{font:800 11px var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
 #panel h1{font:800 clamp(26px,4.4vw,38px)/1.04 var(--display);margin:8px 0 8px}
 #panel .sub{font:italic 400 17px/1.35 var(--display);color:rgba(255,248,236,.86);margin:0 0 10px}
@@ -105,7 +137,7 @@ body.flat #flat{display:block}body.flat #c,body.flat #dock,body.flat #labels{dis
 #flat button{border:0;padding:0;background:none;text-align:left}
 #flat .cv{aspect-ratio:2/2.9;border-radius:8px 14px 14px 8px;padding:22px;display:flex;flex-direction:column;justify-content:center;text-align:center;box-shadow:0 18px 40px rgba(0,0,0,.5),inset 8px 0 0 rgba(0,0,0,.25)}
 #flat .cv b{font:800 24px/1.1 var(--display)}#flat .cv i{font-size:52px;font-style:normal;margin-bottom:12px}
-@media(max-width:640px){#labels{display:none}#panel{left:10px;right:10px;width:auto;bottom:10px;padding:18px;max-height:56vh}#panel ul{display:none}.wide{display:none}#panel p.bl{font-size:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}#panel h1{font-size:26px}.brand small{display:none}.tb .tl{display:none}}
+@media(max-width:640px){#labels{display:none}.now{display:none}.hb{font-size:12px;padding:0 10px}#sub{bottom:max(170px,calc(env(safe-area-inset-bottom) + 170px))}#panel{left:10px;right:10px;width:auto;bottom:10px;padding:18px;max-height:56vh}#panel ul{display:none}.wide{display:none}#panel p.bl{font-size:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}#panel h1{font-size:26px}.brand small{display:none}.tb .tl{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
@@ -113,26 +145,33 @@ body.flat #flat{display:block}body.flat #c,body.flat #dock,body.flat #labels{dis
 <body class="intro">
 <canvas id="c" aria-label="A 3D bookshop. Drag to look around and choose a book."></canvas>
 <header id="top">
-  <a class="brand" href="./" aria-label="The ONNI Bookshop, home"><span class="mk" aria-hidden="true">📚</span><span><b>The ONNI Bookshop</b><small>Books by Engr. (Dr.) Joseph Yusuf ONNI</small></span></a>
-  <button class="tb glass" id="snd" aria-pressed="true" title="Sound on or off">🔊<span class="tl">Sound</span></button>
+  <a class="brand" href="./" aria-label="The Living Library, home"><span class="mk" aria-hidden="true">📚</span><span><b>The Living Library</b><small>Books by Engr. (Dr.) Joseph Yusuf ONNI</small></span></a>
+  <button class="tb glass" id="inst" hidden title="Install the app">📲<span class="tl">Install</span></button>
+  <button class="tb glass" id="today" title="Today's word">✨<span class="tl">Today</span></button>
+  <button class="tb glass" id="mus" title="Music">🎵<span class="tl">Music</span><span id="now" class="now"></span></button>
+  <button class="tb glass" id="snd" aria-pressed="true" title="Sound on or off">🔊</button>
   <button class="tb gold" id="acc">Sign up free</button>
 </header>
 <div id="labels" aria-hidden="true"></div>
 <nav id="dock" aria-label="Books in the shop">
   <a id="cont" class="glass" href="#"><span style="font-size:26px">📖</span><span class="t"><small>Continue where you stopped</small><b></b></span><span aria-hidden="true">→</span></a>
   <div class="chips" id="chips"></div>
+  <div class="hall"><button class="hb glass" id="tourBtn">🎙️ Take the tour</button><button class="hb glass" data-st="study">🖋️ Author's study</button><button class="hb glass" data-st="soon">🔮 Coming soon</button></div>
   <div class="hint" id="hint">Drag to look around · Tap a glowing book to step inside</div>
 </nav>
 <section id="panel" class="glass" aria-live="polite"></section>
 <div id="door"><div class="card">
   <div class="mk" aria-hidden="true">📚</div>
-  <h1>The ONNI Bookshop</h1>
-  <p>Every book has a world inside it. Choose one, step in, and read.</p>
+  <h1>The Living Library</h1>
+  <p>Every book is a world. Choose one, step in, and let the word come alive.</p>
   <div class="by">Engr. (Dr.) Joseph Yusuf ONNI</div>
-  <button class="btn main" id="enter">🚪 Enter the bookshop</button>
+  <button class="btn main" id="enter">🚪 Enter the library</button>
   <small>Best with sound on 🎧 · Tilt your phone to look around</small>
+  <small class="ai">🎙️ Your guide speaks in an AI imitation of the author's voice.</small>
 </div></div>
 <div id="flash"></div>
+<div id="sub" class="glass" aria-live="polite"><span class="tag">🎙️ AI voice of the author</span><p id="subT"></p><button id="subX" aria-label="Stop the guide">✕</button></div>
+<div id="tourbar" class="glass"><span>🎙️ Guided tour</span><button id="tourX">Leave the tour</button></div>
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="box glass" id="mbox"></div></div>
 <div id="toast" class="glass" role="status"></div>
 <main id="flat" aria-label="Books"><div class="grid" id="flatGrid"></div></main>
