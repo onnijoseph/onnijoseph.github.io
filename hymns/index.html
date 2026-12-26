@@ -118,7 +118,6 @@ const CC = id => COLLS.find(c => c.id === id);
 const IDX = {}; const idx = c => IDX[c] || (IDX[c] = fetch(`data/${c}/index.json`).then(r => r.json()));
 const cache = {}; const load = (c, n) => cache[c + n] || (cache[c + n] = fetch(`data/${c}/${n}.json`).then(r => { if (!r.ok) throw 0; return r.json(); }));
 let RECS = null; const recs = () => RECS || (RECS = fetch('data/ccc-rec.json').then(r => r.json()));
-const CCC_URL = (n, l) => `https://www.ccchymns.sogapps.com/hymnBook/hymn/${n}/${l}`;
 let filt = { q: '', g: 'All' };
 function route() { stopTune(); pass = 0; const h = location.hash.slice(1), m = h.match(/^(\w+)-(\d+)$/);
   if (m && CC(m[1])) return hymn(m[1], +m[2]); if (CC(h)) return coll(h); if (h === 'ccc') return ccc(); return home(); }
@@ -133,7 +132,7 @@ async function home() {
     <form class="search" id="sf"><input id="q" type="search" placeholder="Search every hymn book: title, first line, writer, tune" autocomplete="off"></form>
     <div class="list" id="list"></div>
     <div class="shelf">${COLLS.map((c, i) => `<a class="hb" href="#${c.id}" style="background:${c.bg}"><span class="e">${c.e}</span><b>${esc(c.name)}</b><span>${esc(c.desc)}</span><small>${counts[i].toLocaleString()} hymns</small></a>`).join('')}
-      <a class="hb" href="#ccc" style="background:linear-gradient(140deg,#e8eef9,#9fb4dc);color:#14213d"><span class="e">🔢</span><b>Any CCC hymn by number</b><span>For hymns not yet in this book, open them by number in the CCC Hymns app.</span><small style="color:#3b2a6b">Yoruba · English</small></a></div>
+      <a class="hb" href="#ccc" style="background:linear-gradient(140deg,#e8eef9,#9fb4dc);color:#14213d"><span class="e">🔢</span><b>Celestial hymn by number</b><span>Type a hymn number and open it in Yorùbá or English.</span><small style="color:#3b2a6b">Yoruba · English</small></a></div>
     ${rec.length ? `<div class="card"><h2>🕘 Sung recently</h2><div class="list">${rec.join('')}</div></div>` : ''}
     <div class="card"><h2>📚 About these hymn books</h2><p class="note">${COLLS.map(c => `<b>${esc(c.name)}:</b> ${esc(c.src)}.`).join(' ')} Every hymn with words printed here is in the public domain, and the music is played live in your browser.</p></div>`;
   let all = null;
@@ -159,14 +158,14 @@ async function coll(c) {
 function ccc() {
   $('#main').innerHTML = `<div class="colhead"><span class="e">✝️</span><div><h1>Celestial Church of Christ Hymns</h1><p>Iwe Orin Ijo Mimo ti Kristi lati Orun wa</p></div></div>
     <div class="card"><h2>📖 Read the hymn book</h2><p class="note"><a href="#cccy">🤍 Iwe Orin, Yorùbá (468 hymns)</a> · <a href="#ccce">🕊️ Celestial Church of Christ Hymns, English (467 hymns)</a></p></div>
-    <div class="card"><h2>🔢 Open a hymn by number</h2><p class="note">Type the hymn number and choose the language. The hymn opens right here when it is in this book (468 in Yorùbá, 467 in English); any other number opens in the CCC Hymns app online.</p>
+    <div class="card"><h2>🔢 Open a hymn by number</h2><p class="note">Type the hymn number and choose the language, and the hymn opens right here. The hymn book is numbered up to 978, with some numbers unused.</p>
       <div class="lang" id="lang" style="margin-top:10px"><button data-l="Yoruba" aria-pressed="${st.ccl === 'Yoruba'}">Yorùbá</button><button data-l="English" aria-pressed="${st.ccl === 'English'}">English</button></div>
       <form class="pad" id="pad"><input id="num" type="number" inputmode="numeric" min="1" max="999" placeholder="No." required><button class="btn" type="submit">Open hymn ↗</button></form>
       <div class="chips" style="margin-top:8px">${[1, 2, 3, 5, 10, 50, 100, 539].map(n => `<button class="chip" data-n="${n}">${n}</button>`).join('')}</div></div>
     <div class="card"><h2>🙏🏾 The full hymn book, coming to this library</h2><p class="note">The Celestial hymns belong to the Celestial Church of Christ. The complete hymn book, in Yoruba and English with its tunes, will be added here with the church's blessing.</p></div>`;
   const open = async n => { if (!(n > 0)) return toast('Type a hymn number'); const c = st.ccl === 'English' ? 'ccce' : 'cccy';
     const here = (await idx(c)).some(h => h.n === n); if (here) { location.hash = c + '-' + n; return; }
-    toast('Hymn ' + n + ' is not in this book yet, so it opens in the CCC Hymns app'); window.open(CCC_URL(n, st.ccl), '_blank', 'noopener'); };
+    toast('There is no hymn ' + n + ' in the Celestial hymn book. The book is numbered up to 978 with some numbers unused.'); };
   $('#lang').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; st.ccl = b.dataset.l; save(); $('#lang').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); };
   $('#pad').onsubmit = e => { e.preventDefault(); open(+$('#num').value); };
   document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { $('#num').value = b.dataset.n; open(+b.dataset.n); });
