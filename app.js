@@ -111,7 +111,7 @@ function choose(i, quiet) {
     history.replaceState(null, '', '#' + b.id);
     const arrive = () => { if (!quiet && !spokenOnce.has(b.id)) { spokenOnce.add(b.id); speak(vkey(b)); } res(); };
     if (!world) { document.body.classList.add('space'); paintPanel(i); busy = false; arrive(); return; }
-    world.focus(i, () => { flash(true, b.cover[2]); sound.open(); setTimeout(() => { world.enterSpace(b.id, b.theme === 'candles' || b.theme === 'kingdom' ? 0.85 : 0.55); sound.mood(b.theme); paintNow(); document.body.classList.remove('intro'); document.body.classList.add('space'); paintPanel(i); flash(false); busy = false; arrive(); }, 600); });
+    world.focus(i, () => { flash(true, b.cover[2]); sound.open(); setTimeout(() => { world.enterSpace(b.id, b.theme === 'candles' || b.theme === 'kingdom' || b.theme === 'throne' ? 0.85 : 0.55); sound.mood(b.theme); paintNow(); document.body.classList.remove('intro'); document.body.classList.add('space'); paintPanel(i); flash(false); busy = false; arrive(); }, 600); });
   });
 }
 function back() {

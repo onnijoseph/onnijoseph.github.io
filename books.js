@@ -35,7 +35,14 @@ export const BOOKS = [
     url: 'https://onnijoseph.github.io/songs-in-white/',
     cover: ['#1c3a6b', '#0f1f3d', '#f3dc9a'], ink: '#f3f6fb',
     blurb: 'Forty psalms prayed and lived through the order of service, the Celestial week, the church year and the passages of life. With a calendar of psalms and a guide to all 150.',
-    feats: ['🕊️ 40 psalms in six settings', '🔥 200 prayer points', '🎯 40 practical scenarios', '📜 Guide to all 150 psalms', '🖨️ 368-page printable edition'] }
+    feats: ['🕊️ 40 psalms in six settings', '🔥 200 prayer points', '🎯 40 practical scenarios', '📜 Guide to all 150 psalms', '🖨️ 368-page printable edition'] },
+  { id: 'inc', field: 'inc', theme: 'throne', emoji: '🔥', chapters: 15, unit: 'vision',
+    title: 'The Incense That Refuses to Fall', short: 'The Incense',
+    sub: 'A Celestial Vision of the Throne and the Worshipper',
+    url: 'https://onnijoseph.github.io/incense/',
+    cover: ['#2a1e5c', '#120c30', '#ffd27a'], ink: '#fff6dc',
+    blurb: 'Fifteen visions of the throne room, the white garment, the midnight bell, the incense and the prayer circle, each followed by an honest word from the author’s own walk. For every watcher who has stood barefoot in the prayer circle while the world was asleep.',
+    feats: ['👁️ 15 visions in five parts', '🔥 75 prayer points', '🎯 15 practical scenarios', '🌙 15 nights of watching', '🖨️ 189-page printable edition'] }
 ];
 /* A test clock: ?now=2026-12-31T00:05:00%2B01:00 shows the library as it will be at that moment. */
 const NOW_OFF = (() => { try { const q = new URLSearchParams(location.search).get('now'); return q ? Date.parse(q) - Date.now() : 0; } catch (e) { return 0; } })();

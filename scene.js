@@ -164,7 +164,7 @@ function buildShop(books, author) {
   const rim = new THREE.Mesh(new THREE.TorusGeometry(2.68, 0.025, 8, 96), new THREE.MeshStandardMaterial({ color: '#c99a2e', metalness: 1, roughness: 0.25 })); rim.rotation.x = Math.PI / 2; rim.position.y = 0.79; s.add(rim);
   const heroes = [];
   books.forEach((b, i) => {
-    const k = i - (books.length - 1) / 2, a = k * 0.32, x = k * 1.08, z = 0.55 - k * k * 0.22;
+    const k = i - (books.length - 1) / 2, sp = books.length > 5 ? 0.9 : 1.08, a = k * (books.length > 5 ? 0.28 : 0.32), x = k * sp, z = 0.55 - k * k * (books.length > 5 ? 0.16 : 0.22);
     const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.4, 0.16, 32), new THREE.MeshStandardMaterial({ color: '#241510', roughness: 0.4 })); ped.position.set(x, 0.87, z); s.add(ped);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.018, 8, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(b.cover[2]).multiplyScalar(1.6), toneMapped: false })); ring.rotation.x = Math.PI / 2; ring.position.set(x, 0.96, z); s.add(ring);
     const halo = glowSprite(b.cover[2], 1.4, 0.32); halo.position.set(x, 1.0, z); s.add(halo);
@@ -215,7 +215,7 @@ function buildShop(books, author) {
   return { scene: s, heroes, stations: { study, soon }, tick: t => ticks.forEach(f => f(t)), bg: '#1a120c', tod: TOD };
 }
 
-/* ---------- the five creative spaces ---------- */
+/* ---------- the creative spaces, one for each book ---------- */
 const SPACES = {
   celestial(b) { // the Constitution: heavenly light, a scroll above the clouds and seven lamps
     const s = new THREE.Scene(); s.add(skyDome('#0d2a5a', '#7fb0e8', '#f6f1e2')); s.fog = new THREE.Fog('#cfe0f5', 14, 60);
@@ -302,6 +302,50 @@ const SPACES = {
     let born = null;
     return { scene: s, cam: { r: 11, y: 2.6, ty: 2.6, sp: 0.035, cz: -3, arc: 0.5 }, enter() { born = null; pillars.forEach(p => p.scale.y = 0.001); top.visible = false; },
       tick(t) { if (born == null) born = t; const e = t - born; pillars.forEach((p, i) => { p.scale.y = Math.max(0.001, ease(Math.min(1, Math.max(0, (e - 0.3 - i * 0.28) / 0.9)))); }); top.visible = e > 2.6; if (top.visible) top.position.y = 5.05 + Math.max(0, 1 - (e - 2.6) / 0.6) * 1.5; s.children.forEach(o => o.userData.tick && o.userData.tick(t)); } };
+  },
+  throne(b) { // The Incense That Refuses to Fall: a midnight throne room, an emerald rainbow, a golden altar whose incense never falls, and the elders' crowns
+    const s = new THREE.Scene(); s.add(skyDome('#05061a', '#1b1440', '#3b2a7a')); s.fog = new THREE.Fog('#120c30', 12, 46);
+    s.add(new THREE.HemisphereLight('#a99cff', '#120c30', 0.45));
+    const stars = particles({ n: 900, box: [60, 24, 60], center: [0, 14, -10], color: '#ffffff', size: 0.07, mode: 'float', speed: 0.03, opacity: 0.9 }); s.add(stars);
+    const fl = new THREE.Mesh(new THREE.CircleGeometry(16, 64), new THREE.MeshStandardMaterial({ color: '#1a1640', roughness: 0.08, metalness: 0.6 })); fl.rotation.x = -Math.PI / 2; s.add(fl);
+    const sea = new THREE.Mesh(new THREE.RingGeometry(5.2, 5.5, 96), new THREE.MeshBasicMaterial({ color: '#9fd8ff', transparent: true, opacity: 0.35, toneMapped: false })); sea.rotation.x = -Math.PI / 2; sea.position.y = 0.01; s.add(sea);
+    // the rainbow round about the throne, like an emerald
+    const bow = new THREE.Group(); bow.position.set(0, 3.4, -4.2); s.add(bow);
+    ['#2e9e6a', '#3fbf7f', '#7fd0ff', '#b48aff', '#ff8fb1', '#ffd27a'].forEach((c, i) => { const r = new THREE.Mesh(new THREE.TorusGeometry(3.3 - i * 0.12, 0.05, 8, 128), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.4), transparent: true, opacity: 0.75, toneMapped: false })); bow.add(r); });
+    const throneGlow = glowSprite('#fff3c8', 5.5, 0.55); throneGlow.position.set(0, 3.4, -4.4); s.add(throneGlow);
+    const goldM = new THREE.MeshStandardMaterial({ color: '#e0b44e', metalness: 1, roughness: 0.25, emissive: '#5a3a08', emissiveIntensity: 0.35 });
+    // the golden altar
+    const altar = new THREE.Group(); altar.position.set(0, 0, -1.4); s.add(altar);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.14, 1.2), goldM); base.position.y = 0.07; altar.add(base);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.9, 0.9), goldM); body.position.y = 0.6; altar.add(body);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.12, 1.1), goldM); top.position.y = 1.1; altar.add(top);
+    for (const [x, z] of [[-0.82, -0.48], [0.82, -0.48], [-0.82, 0.48], [0.82, 0.48]]) { const h = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 12), goldM); h.position.set(x, 1.26, z); altar.add(h); }
+    const flame = glowSprite('#ffb347', 1.1, 1), core = glowSprite('#bfe0ff', 0.42, 1), halo = glowSprite('#ffd27a', 3.2, 0.5); flame.position.set(0, 1.55, 0); core.position.set(0, 1.42, 0); halo.position.set(0, 1.5, 0); altar.add(halo, flame, core);
+    const L = new THREE.PointLight('#ffb860', 30, 12, 1.6); L.position.set(0, 1.9, -1.1); s.add(L);
+    // the incense that refuses to fall
+    const smoke = particles({ n: 420, box: [0.6, 7, 0.6], center: [0, 5.2, -1.4], color: '#efe6ff', size: 0.24, mode: 'rise', speed: 0.3, opacity: 0.26 }); s.add(smoke);
+    const smoke2 = particles({ n: 160, box: [1.6, 9, 1.6], center: [0, 6, -1.6], color: '#ffe3b0', size: 0.12, mode: 'rise', speed: 0.22, opacity: 0.4 }); s.add(smoke2);
+    // twenty-four crowns laid in a ring, and white-robed worshippers keeping watch
+    const crowns = [];
+    for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, c = new THREE.Group(); c.position.set(Math.cos(a) * 4.2, 0.18, -1.4 + Math.sin(a) * 2.4);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.1, 16, 1, true), goldM); c.add(band);
+      for (let k = 0; k < 5; k++) { const p = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12, 6), goldM); const q = k / 5 * TAU; p.position.set(Math.cos(q) * 0.16, 0.1, Math.sin(q) * 0.16); c.add(p); }
+      c.rotation.z = rnd(-0.5, 0.5); s.add(c); crowns.push(c); const g = glowSprite('#ffd27a', 0.6, 0.4); g.position.copy(c.position); s.add(g); }
+    const robe = new THREE.MeshStandardMaterial({ color: '#f6f7fb', roughness: 0.75, emissive: '#c8c8ff', emissiveIntensity: 0.12 }), skin = new THREE.MeshStandardMaterial({ color: '#6b4128', roughness: 0.6 });
+    const people = [];
+    for (let i = 0; i < 10; i++) { const side = i < 5 ? -1 : 1, j = i % 5, p = new THREE.Group(); p.position.set(side * (2.2 + j * 0.62), 0, -1.9 - j * 0.42); p.scale.setScalar(0.82); p.rotation.y = side * -0.9;
+      const r = new THREE.Mesh(new THREE.ConeGeometry(0.26, 1.2, 16), robe); r.position.y = 0.6; p.add(r); const h = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), skin); h.position.y = 1.3; p.add(h);
+      if (j % 2) { for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.42, 8), robe); arm.position.set(sx * 0.17, 1.42, 0); arm.rotation.z = sx * -0.45; p.add(arm); } }
+      s.add(p); people.push(p); }
+    // a bell overhead
+    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.32, 24, 12, 0, TAU, 0, Math.PI / 1.7), new THREE.MeshStandardMaterial({ color: '#c9cdd6', metalness: 1, roughness: 0.3, side: THREE.DoubleSide })); bell.position.set(3.4, 4.6, -2.6); s.add(bell);
+    const motes = particles({ n: 300, box: [14, 8, 12], center: [0, 4, -2], color: '#d9c2ff', size: 0.045, mode: 'float', speed: 0.15 }); s.add(motes);
+    return { scene: s, cam: { r: 7.6, y: 2.3, ty: 2.1, sp: 0.03, cz: -1.6, arc: 0.45 }, tick(t) {
+      const k = 1 + Math.sin(t * 9) * 0.08 + Math.sin(t * 23) * 0.05; flame.scale.set(0.9 * k, 1.35 * k, 1); core.scale.set(0.32 * k, 0.5 * k, 1); L.intensity = 30 + Math.sin(t * 8) * 2;
+      bow.rotation.z = t * 0.05; throneGlow.material.opacity = 0.5 + Math.sin(t * 0.8) * 0.08; bell.rotation.z = Math.sin(t * 1.3) * 0.18;
+      crowns.forEach((c, i) => { c.position.y = 0.18 + Math.max(0, Math.sin(t * 0.6 + i * 0.5)) * 0.06; });
+      people.forEach((p, i) => { p.children[0].rotation.x = Math.max(0, Math.sin(t * 0.4 + i)) * 0.12; });
+      s.children.forEach(o => o.userData.tick && o.userData.tick(t)); } };
   },
   candles(b) { // Songs in White: a white sanctuary at night, seven candles, incense and song
     const s = new THREE.Scene(); s.background = new THREE.Color('#0b1428'); s.fog = new THREE.Fog('#0b1428', 9, 30);

@@ -26,10 +26,11 @@ export const STYLES = {
   candle:    { name: 'Psalms by candlelight', emoji: '🕯️', key: 65, bpm: 58, prog: ['I', 'iii', 'IV', 'V'], bars: 2, ins: ['choir', 'harp', 'flute', 'organ'] },
   highlife:  { name: 'Highlife praise', emoji: '💃🏾', key: 67, bpm: 112, prog: ['I', 'IV', 'V', 'IV'], bars: 1, ins: ['guitar', 'bass', 'drums', 'kalimba', 'horn'], perc: 'highlife' },
   meditation:{ name: 'Quiet time', emoji: '🙏🏾', key: 64, bpm: 50, prog: ['I', 'vi', 'IV', 'I'], bars: 2, ins: ['strings', 'bells', 'harp'] },
+  vigil:     { name: 'Midnight vigil', emoji: '🔥', key: 57, bpm: 52, prog: ['vi', 'IV', 'I', 'V'], bars: 2, ins: ['choir', 'bells', 'strings', 'harp'] },
   grand:     { name: 'Grand piano', emoji: '🎹', key: 61, bpm: 66, prog: ['I', 'vi', 'ii', 'V'], bars: 2, ins: ['piano'] }
 };
-export const WORLD_STYLE = { shop: 'library', celestial: 'cathedral', kingdom: 'royal', field: 'pastoral', temple: 'dawn', candles: 'candle' };
-export const COLLECTIONS = ['highlife', 'cathedral', 'candle', 'meditation', 'royal', 'grand', 'pastoral'];
+export const WORLD_STYLE = { shop: 'library', celestial: 'cathedral', kingdom: 'royal', field: 'pastoral', temple: 'dawn', candles: 'candle', throne: 'vigil' };
+export const COLLECTIONS = ['highlife', 'cathedral', 'candle', 'vigil', 'meditation', 'royal', 'grand', 'pastoral'];
 
 export function createSound() {
   let ctx = null, master, music, sfx, verb, on = true, world = 'shop', timer = null;

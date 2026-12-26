@@ -3,7 +3,7 @@
 Every book by Engr. (Dr.) Joseph Yusuf ONNI, in one 3D library.
 Live at https://onnijoseph.github.io/
 
-- **A great hall to explore:** five books on a round table, the author's study, and a Coming Soon shelf. The window light follows the reader's time of day.
+- **A great hall to explore:** six books on a round table, the author's study, and a Coming Soon shelf. The window light follows the reader's time of day.
 - **A world inside every book:** tap a book, it opens, and you step into its own world.
 - **A voice guide:** a welcome, a guided tour and an introduction to every book, with subtitles. The guide speaks in an AI imitation of the author's voice, made with the author's permission.
 - **Music played live in the browser:**
@@ -25,6 +25,7 @@ Files:
 - `guide/`: the voice guide
 - `sw.js` and `manifest.webmanifest`: the app
 - `studio.html`: the author records the guide lines in their own voice
+- `incense/`: The Incense That Refuses to Fall, served from this site
 - `author/author.json`: the author's photo and short bio for the study (leave `photo` empty until a photo is added)
 
 To preview launch night before it happens, add `?now=2026-12-31T00:10:00%2B01:00` to the address.

@@ -44,7 +44,7 @@ button.main{background:var(--gold);color:#2a1a0c;border:0}button:disabled{opacit
 </main>
 <div id="dock"><button class="main" id="zip" disabled>📦 Download all my recordings</button></div>
 <script>
-const NAMES = { door: '🚪 The welcome at the door', hall: '🏛️ The great hall (start of the tour)', kp: '👑 Kingdom Principles', si: '🌾 Seeds of Increase', bw: '🏛️ Built by Wisdom', sw: '🕊️ Songs in White', ccc: '📜 The Celestial Constitution (before it opens)', ccc_open: '📜 The Celestial Constitution (after it opens)', launch: '🎉 Launch night announcement', study: "🖋️ The author's study", soon: '🔮 The Coming Soon shelf' };
+const NAMES = { door: '🚪 The welcome at the door', hall: '🏛️ The great hall (start of the tour)', kp: '👑 Kingdom Principles', si: '🌾 Seeds of Increase', bw: '🏛️ Built by Wisdom', sw: '🕊️ Songs in White', inc: '🔥 The Incense That Refuses to Fall', ccc: '📜 The Celestial Constitution (before it opens)', ccc_open: '📜 The Celestial Constitution (after it opens)', launch: '🎉 Launch night announcement', study: "🖋️ The author's study", soon: '🔮 The Coming Soon shelf' };
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let G = {}, takes = {}, rec = null, chunks = [], recKey = null, db = null;
 const idb = () => new Promise((ok, no) => { const r = indexedDB.open('ll-studio', 1); r.onupgradeneeded = () => r.result.createObjectStore('takes'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
