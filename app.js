@@ -150,10 +150,10 @@ function paintStation(name) {
     const hb = $('#hear'); if (hb) hb.onclick = () => speak('bible', true);
   } else if (name === 'hymns') {
     let hr = []; try { hr = (JSON.parse(localStorage.getItem('onni-hymns')) || {}).recent || []; } catch (e) { }
-    $('#panel').innerHTML = `<div class="k">🎶 The Hymn Book</div><h1>The Hymn Book</h1><p class="sub">289 classic hymns with words, music and organ</p>
-      <p class="bl">Hymns the church has sung for generations. Read the words, see the sheet music, and let the pipe organ, piano, strings, brass, harp or choir play every part while the words light up as you sing along.</p>
-      <div class="acts"><a class="btn main" href="hymns/${hr.length ? '#classic-' + hr[0] : '#home'}">${hr.length ? '▶ Back to your last hymn' : '🎶 Open the Hymn Book'}</a></div>
-      <div class="shelf">${[['🙌', 'Praise and Worship'], ['✝️', 'Christ Our Saviour'], ['🕯️', 'Faith and Life'], ['📅', 'The Church Year'], ['🕊️', 'Heaven and Home']].map(g => `<a href="hymns/#home"><span style="font-size:20px">${g[0]}</span><b>${g[1]}</b><span>Hymns</span></a>`).join('')}</div>${close}`;
+    $('#panel').innerHTML = `<div class="k">🎶 The Hymn Book</div><h1>The Hymn Book</h1><p class="sub">2,228 hymns in four hymn books</p>
+      <p class="bl">Classic hymns of the church, historic hymns of the ages, Echoes of Grace, and Sankey's Sacred Songs and Solos, with a place to find any Celestial Church hymn by number in Yoruba or English. Let the pipe organ, piano, strings, brass, harp or choir play every part while the words light up as you sing along.</p>
+      <div class="acts"><a class="btn main" href="hymns/${hr.length ? '#' + (typeof hr[0] === 'number' ? 'classic-' + hr[0] : hr[0]) : '#home'}">${hr.length ? '▶ Back to your last hymn' : '🎶 Open the Hymn Book'}</a></div>
+      <div class="shelf">${[['⛪', 'Classic Hymns', 'classic', '289 hymns'], ['🕯️', 'Hymns of the Ages', 'ages', '375 hymns'], ['🕊️', 'Echoes of Grace', 'eog', '364 hymns'], ['📖', 'Sacred Songs and Solos', 'sss', '1,200 hymns'], ['✝️', 'Celestial Church hymns', 'ccc', 'Yoruba · English']].map(g => `<a href="hymns/#${g[2]}"><span style="font-size:20px">${g[0]}</span><b>${g[1]}</b><span>${g[3]}</span></a>`).join('')}</div>${close}`;
   } else {
     const on = data.progress && data.progress.notify;
     $('#panel').innerHTML = `<div class="k">🔮 Coming soon <button class="hear" id="hear">🎙️ Hear it</button></div><h1>More books are on their way</h1><p class="sub">The next titles appear on this shelf first.</p>

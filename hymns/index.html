@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>The Hymn Book · The Living Library</title>
-<meta name="description" content="Classic hymns of the church with words, sheet music and a pipe organ that plays every part. Part of The Living Library by Engr. (Dr.) Joseph Yusuf ONNI.">
+<meta name="description" content="2,228 hymns in four hymn books, with words, music and a pipe organ that plays every part. Part of The Living Library by Engr. (Dr.) Joseph Yusuf ONNI.">
 <meta property="og:title" content="The Hymn Book · The Living Library">
-<meta property="og:description" content="289 classic hymns with words, sheet music and a pipe organ that plays along as you sing.">
+<meta property="og:description" content="2,228 hymns in four hymn books, with a pipe organ that plays along as you sing.">
 <meta property="og:image" content="https://onnijoseph.github.io/hymns/share.jpg">
 <meta property="og:url" content="https://onnijoseph.github.io/hymns/">
 <meta name="twitter:card" content="summary_large_image">
@@ -65,6 +65,15 @@ a{color:inherit}button{font:inherit;color:inherit;cursor:pointer}
 body.playing .glow{opacity:1;animation:breathe 4s ease-in-out infinite}@keyframes breathe{50%{opacity:.55}}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:50;background:#1b1430;color:#f3dc9a;padding:10px 16px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none}.toast.on{opacity:1}
 .ld{padding:40px 0;text-align:center;color:var(--muted)}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:16px}
+.hb{display:flex;flex-direction:column;gap:4px;padding:16px;border-radius:18px;text-decoration:none;color:#f6efff;min-height:150px;position:relative;overflow:hidden;box-shadow:0 10px 24px rgba(30,15,60,.18)}
+.hb .e{font-size:30px}.hb b{font:800 19px/1.15 var(--display)}.hb span{font-size:13px;opacity:.85}.hb small{margin-top:auto;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#f3dc9a}
+.colhead{display:flex;gap:14px;align-items:center;margin:6px 0 4px}.colhead .e{font-size:40px}.colhead h1{font:800 clamp(26px,6vw,36px)/1.1 var(--display);margin:0}.colhead p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.list .mus{font-style:normal;font-size:12px;margin-left:6px;opacity:.75}
+.wo{margin:14px 0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--gold) 12%,transparent);font-size:14px}
+.pad{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.pad input{flex:1;min-width:140px;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;font:800 22px var(--sans)}
+.pad .btn{background:var(--plum);color:var(--bg);border-color:var(--plum);min-height:52px}
+.lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}.lang button{border:0;background:transparent;min-height:40px;padding:0 16px;font-weight:800}.lang button[aria-pressed=true]{background:var(--plum);color:var(--bg)}
 @media(max-width:560px){.brand span{display:none}.pb{min-height:40px;min-width:40px;padding:0 9px}.pb.main{min-width:96px}.pinfo{width:100%;margin:0}.player input[type=range]{width:70px}}
 @media(prefers-reduced-motion:reduce){body.playing .glow{animation:none}}
 @media print{.top,.player,.pager,.ra-ui,.glow{display:none!important}}
@@ -87,77 +96,126 @@ body.playing .glow{opacity:1;animation:breathe 4s ease-in-out infinite}@keyframe
 'use strict';
 const $ = s => document.querySelector(s), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const S = (() => { try { return JSON.parse(localStorage.getItem('onni-hymns')) || {}; } catch (e) { return {}; } })();
-const st = Object.assign({ fs: 20, theme: 'light', inst: 'organ', parts: 'all', tempo: 1, recent: [] }, S);
+const st = Object.assign({ fs: 20, theme: 'light', inst: 'organ', parts: 'all', tempo: 1, recent: [], ccl: 'Yoruba' }, S);
+st.recent = (st.recent || []).map(x => typeof x === 'number' ? 'classic-' + x : x);
 const save = () => { try { localStorage.setItem('onni-hymns', JSON.stringify(st)); } catch (e) { } };
 document.documentElement.dataset.theme = st.theme; document.documentElement.style.setProperty('--fs', st.fs + 'px');
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1800); }
 $('#thBtn').onclick = () => { st.theme = st.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = st.theme; save(); $('#thBtn').textContent = st.theme === 'dark' ? '☀️' : '🌙'; };
 $('#thBtn').textContent = st.theme === 'dark' ? '☀️' : '🌙';
 $('#fsBtn').onclick = () => { const F = [17, 18, 20, 22, 25, 28]; st.fs = F[(F.indexOf(st.fs) + 1) % F.length]; document.documentElement.style.setProperty('--fs', st.fs + 'px'); save(); toast('Text size ' + st.fs); };
-const COLL = { classic: { name: 'Classic Hymns of the Church', short: 'Classic Hymns', desc: 'Hymns sung by the church for generations, with every part of the harmony.' } };
-const GROUPS = [['All', '🎶'], ['Praise and Worship', '🙌'], ['Christ Our Saviour', '✝️'], ['Faith and Life', '🕯️'], ['The Church Year', '📅'], ['Heaven and Home', '🕊️']];
-let INDEX = null; const idx = () => INDEX || (INDEX = fetch('data/classic/index.json').then(r => r.json()));
-const cache = {}; const load = n => cache[n] || (cache[n] = fetch(`data/classic/${n}.json`).then(r => { if (!r.ok) throw 0; return r.json(); }));
+/* ---------- the hymn books ---------- */
+const COLLS = [
+  { id: 'classic', name: 'Classic Hymns of the Church', e: '⛪', bg: 'linear-gradient(140deg,#4a2f8f,#1b1430)', desc: 'The hymns the church has sung for generations, each with full four-part harmony and sheet music.', src: 'Open Hymnal Project' },
+  { id: 'ages', name: 'Hymns of the Ages', e: '🕯️', bg: 'linear-gradient(140deg,#7a4a12,#2a1606)', desc: 'Ancient and historic hymns of the church, from the early centuries to the great English hymn writers, with their traditional tunes.', src: 'Musicam Ecclesiae, engraved for church use' },
+  { id: 'eog', name: 'Echoes of Grace', e: '🕊️', bg: 'linear-gradient(140deg,#1d5a6b,#0c1f26)', desc: 'Gospel hymns, hymns of worship and hymns for children, each with its own tune in four parts.', src: 'Echoes of Grace, typeset for free use by Darren Kulp' },
+  { id: 'sss', name: 'Sacred Songs and Solos', e: '📖', bg: 'linear-gradient(140deg,#7a1e2b,#260a0f)', desc: 'The 1,200 hymns compiled by Ira D. Sankey, loved in churches across Africa and the world. Hymns that share a tune with another book here can be played too.', src: 'Sacred Songs and Solos, Twelve Hundred Pieces (Ira D. Sankey)' }
+];
+const CC = id => COLLS.find(c => c.id === id);
+const IDX = {}; const idx = c => IDX[c] || (IDX[c] = fetch(`data/${c}/index.json`).then(r => r.json()));
+const cache = {}; const load = (c, n) => cache[c + n] || (cache[c + n] = fetch(`data/${c}/${n}.json`).then(r => { if (!r.ok) throw 0; return r.json(); }));
+const CCC_URL = (n, l) => `https://www.ccchymns.sogapps.com/hymnBook/hymn/${n}/${l}`;
 let filt = { q: '', g: 'All' };
-function route() { stopTune(); const h = location.hash.slice(1), m = h.match(/^classic-(\d+)$/); if (m) return hymn(+m[1]); return home(); }
+function route() { stopTune(); pass = 0; const h = location.hash.slice(1), m = h.match(/^(\w+)-(\d+)$/);
+  if (m && CC(m[1])) return hymn(m[1], +m[2]); if (CC(h)) return coll(h); if (h === 'ccc') return ccc(); return home(); }
+const row = (c, h) => `<a href="#${c}-${h.n}"><span class="n">${h.n}</span><span style="flex:1"><b>${esc(h.t)}${h.mus ? '<i class="mus" title="Plays with music">🎵</i>' : ''}</b><span>${esc(h.f !== h.t ? h.f : (h.a || h.cat || ''))}</span></span></a>`;
 async function home() {
-  const list = await idx(), day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5), today = list[(day * 7) % list.length];
-  $('#main').innerHTML = `<section class="hero"><div class="k">🎶 The Living Library</div><h1>The Hymn Book</h1><p>${list.length} classic hymns of the church. Read the words, see the music, and let the pipe organ play every part while the words light up as you sing.</p>
-    <div class="row"><a class="btn main" href="#classic-${today.n}">🎵 Hymn for today: ${esc(today.t)}</a></div></section>
-    ${st.recent.length ? `<div class="card"><h2>🕘 Sung recently</h2><div class="list">${st.recent.slice(0, 4).map(n => list.find(x => x.n === n)).filter(Boolean).map(row).join('')}</div></div>` : ''}
-    <form class="search" id="sf"><input id="q" type="search" placeholder="Search by title, first line, writer or topic" value="${esc(filt.q)}" autocomplete="off"></form>
-    <div class="chips" id="chips">${GROUPS.map(([g, e]) => `<button class="chip" data-g="${g}" aria-pressed="${filt.g === g}">${e} ${g}</button>`).join('')}</div>
+  const counts = await Promise.all(COLLS.map(c => idx(c.id).then(l => l.length).catch(() => 0)));
+  const total = counts.reduce((a, b) => a + b, 0), day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
+  const pool = []; for (const c of ['classic', 'ages', 'eog']) (await idx(c)).forEach(h => pool.push([c, h])); const today = pool[(day * 37) % pool.length];
+  const rec = []; for (const k of st.recent.slice(0, 5)) { const [c, n] = k.split('-'); if (!CC(c)) continue; const h = (await idx(c)).find(x => x.n === +n); if (h) rec.push(row(c, h).replace('<span class="n">', `<span class="n" title="${esc(CC(c).name)}">${CC(c).e} `)); }
+  $('#main').innerHTML = `<section class="hero"><div class="k">🎶 The Living Library</div><h1>The Hymn Book</h1><p>${total.toLocaleString()} hymns in ${COLLS.length} hymn books. Read the words, see the music, and let the pipe organ play every part while the words light up as you sing.</p>
+    <div class="row"><a class="btn main" href="#${today[0]}-${today[1].n}">🎵 Hymn for today: ${esc(today[1].t)}</a></div></section>
+    <form class="search" id="sf"><input id="q" type="search" placeholder="Search every hymn book: title, first line, writer, tune" autocomplete="off"></form>
     <div class="list" id="list"></div>
-    <div class="card"><h2>📚 About this hymn book</h2><p class="note">Every hymn here is in the public domain. The words, the four-part harmony and the sheet music come from the Open Hymnal Project, a free collection prepared for church use. Hymns still under copyright are not included.</p></div>`;
-  const paint = () => { const q = filt.q.toLowerCase().trim(); const r = list.filter(h => (filt.g === 'All' || h.g === filt.g) && (!q || [h.t, h.f, h.a, h.c, h.top, h.cat, h.tune, String(h.n)].join(' ').toLowerCase().includes(q)));
-    $('#list').innerHTML = r.length ? r.map(row).join('') : '<p class="note" style="padding:16px 0">No hymns found. Try another word.</p>'; };
-  $('#q').oninput = e => { filt.q = e.target.value; paint(); }; $('#sf').onsubmit = e => e.preventDefault();
-  $('#chips').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; filt.g = b.dataset.g; document.querySelectorAll('#chips .chip').forEach(x => x.setAttribute('aria-pressed', String(x === b))); paint(); };
+    <div class="shelf">${COLLS.map((c, i) => `<a class="hb" href="#${c.id}" style="background:${c.bg}"><span class="e">${c.e}</span><b>${esc(c.name)}</b><span>${esc(c.desc)}</span><small>${counts[i].toLocaleString()} hymns</small></a>`).join('')}
+      <a class="hb" href="#ccc" style="background:linear-gradient(140deg,#e8eef9,#9fb4dc);color:#14213d"><span class="e">✝️</span><b>Celestial Church of Christ Hymns</b><span>Find any CCC hymn by number, in Yoruba or English.</span><small style="color:#3b2a6b">Yoruba · English</small></a></div>
+    ${rec.length ? `<div class="card"><h2>🕘 Sung recently</h2><div class="list">${rec.join('')}</div></div>` : ''}
+    <div class="card"><h2>📚 About these hymn books</h2><p class="note">${COLLS.map(c => `<b>${esc(c.name)}:</b> ${esc(c.src)}.`).join(' ')} Every hymn with words printed here is in the public domain, and the music is played live in your browser.</p></div>`;
+  let all = null;
+  $('#q').oninput = async e => { const q = e.target.value.toLowerCase().trim(); if (q.length < 2) { $('#list').innerHTML = ''; return; }
+    if (!all) { all = []; for (const c of COLLS) (await idx(c.id)).forEach(h => all.push([c.id, h, [h.t, h.f, h.a, h.c, h.tune, h.cat].join(' ').toLowerCase()])); }
+    const r = all.filter(x => x[2].includes(q)).slice(0, 60);
+    $('#list').innerHTML = r.length ? r.map(([c, h]) => row(c, h).replace('<span class="n">', `<span class="n" title="${esc(CC(c).name)}">${CC(c).e} `)).join('') : '<p class="note" style="padding:16px 0">No hymns found. Try another word.</p>'; };
+  $('#sf').onsubmit = e => e.preventDefault(); scrollTo(0, 0);
+}
+async function coll(c) {
+  const C = CC(c), list = await idx(c); const groups = ['All'].concat([...new Set(list.map(h => h.g).filter(Boolean))]);
+  if (!groups.includes(filt.g)) filt.g = 'All';
+  $('#main').innerHTML = `<div class="colhead"><span class="e">${C.e}</span><div><h1>${esc(C.name)}</h1><p>${list.length.toLocaleString()} hymns · ${esc(C.desc)}</p></div></div>
+    <form class="search" id="sf"><input id="q" type="search" placeholder="Search by number, title, first line, writer or tune" value="${esc(filt.q)}" autocomplete="off"></form>
+    ${groups.length > 2 ? `<div class="chips" id="chips">${groups.map(g => `<button class="chip" data-g="${esc(g)}" aria-pressed="${filt.g === g}">${esc(g)}</button>`).join('')}</div>` : ''}
+    <div class="list" id="list"></div><p class="note" style="margin-top:14px">Source: ${esc(C.src)}. 🎵 marks hymns that play with music.</p>`;
+  const paint = () => { const q = filt.q.toLowerCase().trim(); const r = list.filter(h => (filt.g === 'All' || h.g === filt.g) && (!q || String(h.n) === q || [h.t, h.f, h.a, h.c, h.tune, h.cat].join(' ').toLowerCase().includes(q)));
+    $('#list').innerHTML = r.length ? r.slice(0, 400).map(h => row(c, h)).join('') + (r.length > 400 ? `<p class="note" style="padding:12px 0">Showing 400 of ${r.length}. Search to narrow the list.</p>` : '') : '<p class="note" style="padding:16px 0">No hymns found. Try another word.</p>'; };
+  $('#q').oninput = e => { filt.q = e.target.value; paint(); }; $('#sf').onsubmit = e => { e.preventDefault(); const q = filt.q.trim(); if (/^\d+$/.test(q) && list.find(h => h.n === +q)) location.hash = c + '-' + q; };
+  const ch = $('#chips'); if (ch) ch.onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; filt.g = b.dataset.g; ch.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', String(x === b))); paint(); };
   paint(); scrollTo(0, 0);
 }
-const row = h => `<a href="#classic-${h.n}"><span class="n">${h.n}</span><span style="flex:1"><b>${esc(h.t)}</b><span>${esc(h.f)}</span></span></a>`;
+function ccc() {
+  $('#main').innerHTML = `<div class="colhead"><span class="e">✝️</span><div><h1>Celestial Church of Christ Hymns</h1><p>Iwe Orin Ijo Mimo ti Kristi lati Orun wa</p></div></div>
+    <div class="card"><h2>🔢 Open a hymn by number</h2><p class="note">Type the hymn number and choose the language. The hymn opens in the CCC Hymns app online.</p>
+      <div class="lang" id="lang" style="margin-top:10px"><button data-l="Yoruba" aria-pressed="${st.ccl === 'Yoruba'}">Yorùbá</button><button data-l="English" aria-pressed="${st.ccl === 'English'}">English</button></div>
+      <form class="pad" id="pad"><input id="num" type="number" inputmode="numeric" min="1" max="999" placeholder="No." required><button class="btn" type="submit">Open hymn ↗</button></form>
+      <div class="chips" style="margin-top:8px">${[1, 2, 3, 5, 10, 50, 100, 539].map(n => `<button class="chip" data-n="${n}">${n}</button>`).join('')}</div></div>
+    <div class="card"><h2>🙏🏾 The full hymn book, coming to this library</h2><p class="note">The Celestial hymns belong to the Celestial Church of Christ. The complete hymn book, in Yoruba and English with its tunes, will be added here with the church's blessing.</p></div>`;
+  const open = n => { if (!(n > 0)) return toast('Type a hymn number'); window.open(CCC_URL(n, st.ccl), '_blank', 'noopener'); };
+  $('#lang').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; st.ccl = b.dataset.l; save(); $('#lang').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); };
+  $('#pad').onsubmit = e => { e.preventDefault(); open(+$('#num').value); };
+  document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { $('#num').value = b.dataset.n; open(+b.dataset.n); });
+  scrollTo(0, 0);
+}
 /* ---------- the hymn page ---------- */
 let H = null;
-async function hymn(n) {
+async function hymn(c, n) {
   $('#main').innerHTML = '<div class="ld">🎶 Opening…</div>';
-  let h, list; try { [h, list] = await Promise.all([load(n), idx()]); } catch (e) { $('#main').innerHTML = '<div class="ld">This hymn could not be loaded. Please check your connection and try again.</div>'; return; }
-  st.recent = [n].concat(st.recent.filter(x => x !== n)).slice(0, 8); save();
-  const prev = list.find(x => x.n === n - 1), next = list.find(x => x.n === n + 1);
+  let h, list; try { [h, list] = await Promise.all([load(c, n), idx(c)]); } catch (e) { $('#main').innerHTML = '<div class="ld">This hymn could not be loaded. Please check your connection and try again.</div>'; return; }
+  const k = c + '-' + n; st.recent = [k].concat(st.recent.filter(x => x !== k)).slice(0, 10); save();
+  const C = CC(c), i = list.findIndex(x => x.n === n), prev = list[i - 1], next = list[i + 1];
+  let tune = h, tuneFrom = null;
+  if (!h.notes && !h.abc && h.link) { try { tune = await load(h.link[0], h.link[1]); tuneFrom = { c: h.link[0], n: h.link[1], t: tune.t }; } catch (e) { tune = h; } }
+  const playable = !!(tune.notes || tune.abc);
   const words = (t, si, li) => t.split(' ').map((w, wi) => `<span class="w" data-w="${si}-${li}-${wi}">${esc(w)}</span>`).join(' ');
-  const stz = h.st.map((s, si) => `<div class="stz" data-s="${si}"><span class="sn ra-skip">${si + 1}</span>${s.map((l, li) => `<p>${words(l, si, li)}</p>`).join('')}</div>${h.ref.length ? `<div class="stz ref" data-r="${si}"><span class="sn ra-skip">REFRAIN</span>${h.ref.map((l, li) => `<p>${words(l, 'r' + si, li)}</p>`).join('')}</div>` : ''}`).join('');
-  $('#main').innerHTML = `<div class="hhead"><div class="k ra-skip">🎶 Hymn ${n} · ${esc(h.cat)}</div><h1>${esc(h.t)}</h1><div class="by ra-skip">${h.a ? 'Words: ' + esc(h.a) : ''}${h.c ? ' · Music: ' + esc(h.c) : ''}${h.tune ? ' · Tune: ' + esc(h.tune) : ''}</div></div>
-    <div class="player ra-skip" id="player"><div class="prow"><button class="pb main" id="play">▶ Play</button><button class="pb" id="stopB" aria-label="Stop">⏹</button>
+  const ref = h.ref || [];
+  const stz = h.st.map((s, si) => `<div class="stz" data-s="${si}"><span class="sn ra-skip">${si + 1}</span>${s.map((l, li) => `<p>${words(l, si, li)}</p>`).join('')}</div>${ref.length ? `<div class="stz ref" data-r="${si}"><span class="sn ra-skip">REFRAIN</span>${ref.map((l, li) => `<p>${words(l, 'r' + si, li)}</p>`).join('')}</div>` : ''}`).join('');
+  const by = [h.a ? 'Words: ' + esc(h.a) : '', h.c ? 'Music: ' + esc(h.c) : '', h.tune ? 'Tune: ' + esc(h.tune) : ''].filter(Boolean).join(' · ');
+  $('#main').innerHTML = `<div class="hhead"><div class="k ra-skip"><a href="#${c}" style="text-decoration:none">${C.e} ${esc(C.name)}</a> · Hymn ${n}${h.cat ? ' · ' + esc(h.cat) : ''}</div><h1>${esc(h.t)}</h1>${by ? `<div class="by ra-skip">${by}</div>` : ''}</div>
+    ${playable ? `<div class="player ra-skip" id="player"><div class="prow"><button class="pb main" id="play">▶ Play</button><button class="pb" id="stopB" aria-label="Stop">⏹</button>
       <select id="inst" aria-label="Instrument"><option value="organ">⛪ Pipe organ</option><option value="piano">🎹 Piano</option><option value="strings">🎻 Strings</option><option value="brass">🎺 Brass</option><option value="choir">👥 Choir</option><option value="harp">🪕 Harp</option></select>
       <button class="pb" id="parts" aria-pressed="${st.parts === 'melody'}" title="Play only the melody, or all four parts">${st.parts === 'melody' ? '🎵 Melody' : '🎼 4 parts'}</button>
-      <button class="pb" id="scoreB" aria-pressed="false">🎼 Music</button></div>
-      <div class="prow"><label class="pinfo" style="margin:0;display:flex;align-items:center;gap:6px">🐢<input id="tempo" type="range" min="0.6" max="1.4" step="0.05" value="${st.tempo}">🐇</label><span class="pinfo" id="pinfo">${h.v} stanza${h.v > 1 ? 's' : ''} · about ${Math.max(1, Math.round(h.d * h.v / st.tempo / 60))} min</span></div>
-      <div class="pprog"><i id="prog"></i></div></div>
+      ${tune.abc ? '<button class="pb" id="scoreB" aria-pressed="false">🎼 Music</button>' : ''}</div>
+      <div class="prow"><label class="pinfo" style="margin:0;display:flex;align-items:center;gap:6px">🐢<input id="tempo" type="range" min="0.6" max="1.4" step="0.05" value="${st.tempo}">🐇</label><span class="pinfo" id="pinfo">${h.st.length} stanza${h.st.length > 1 ? 's' : ''}${tuneFrom ? ' · tune from ' + esc(CC(tuneFrom.c).name) : ''}</span></div>
+      <div class="pprog"><i id="prog"></i></div></div>` : `<div class="wo ra-skip">📖 Words only. This hymn's tune is not in the library yet, so the words are shown for reading and singing.</div>`}
     <div class="score" id="score"></div>
     <div class="hymn-text" id="text">${stz}</div>
-    <div class="card"><h2>📖 About this hymn</h2><div class="meta">${h.a ? `<b>Words</b><span>${esc(h.a)}</span>` : ''}${h.tr ? `<b>Translated by</b><span>${esc(h.tr)}</span>` : ''}${h.c ? `<b>Music</b><span>${esc(h.c)}</span>` : ''}${h.tune ? `<b>Tune</b><span>${esc(h.tune)}${h.m ? ' (' + esc(h.m) + ')' : ''}</span>` : ''}${h.scr ? `<b>Scripture</b><span>${esc(h.scr)}</span>` : ''}${h.top ? `<b>Themes</b><span>${esc(h.top)}</span>` : ''}${h.src ? `<b>Source</b><span>${esc(h.src)}</span>` : ''}</div></div>
-    <nav class="pager">${prev ? `<a href="#classic-${prev.n}">← ${esc(prev.t)}</a>` : ''}${next ? `<a href="#classic-${next.n}">${esc(next.t)} →</a>` : ''}</nav>`;
-  scrollTo(0, 0); $('#inst').value = st.inst;
-  H = prepare(h);
+    <div class="card"><h2>📖 About this hymn</h2><div class="meta"><b>Hymn book</b><span>${esc(C.name)}, number ${n}</span>${h.a ? `<b>Words</b><span>${esc(h.a)}</span>` : ''}${h.tr ? `<b>Translated by</b><span>${esc(h.tr)}</span>` : ''}${h.c ? `<b>Music</b><span>${esc(h.c)}</span>` : ''}${h.tune ? `<b>Tune</b><span>${esc(h.tune)}${h.m ? ' (' + esc(h.m) + ')' : ''}</span>` : ''}${tuneFrom ? `<b>Tune played</b><span><a href="#${tuneFrom.c}-${tuneFrom.n}">${esc(tuneFrom.t)}</a>, ${esc(CC(tuneFrom.c).name)}</span>` : ''}${h.scr ? `<b>Scripture</b><span>${esc(h.scr)}</span>` : ''}${h.top ? `<b>Themes</b><span>${esc(h.top)}</span>` : ''}${h.src ? `<b>Source</b><span>${esc(h.src)}</span>` : ''}${(h.cr || []).length ? `<b>Credits</b><span>${h.cr.map(esc).join('<br>')}</span>` : ''}</div></div>
+    <nav class="pager">${prev ? `<a href="#${c}-${prev.n}">← ${esc(prev.t)}</a>` : ''}${next ? `<a href="#${c}-${next.n}">${esc(next.t)} →</a>` : ''}</nav>`;
+  scrollTo(0, 0); H = null; if (!playable) return;
+  $('#inst').value = st.inst;
+  H = prepare(h, tune, !!tuneFrom);
   $('#play').onclick = () => playing ? pauseTune() : playTune(pass);
-  document.addEventListener('click', e => { if (e.target.closest('.ra-fab')) stopTune(); });
   $('#stopB').onclick = () => stopTune(true);
-  $('#inst').onchange = e => { st.inst = e.target.value; save(); toast($('#inst').selectedOptions[0].textContent); if (playing) { const k = pass; stopTune(); playTune(k); } };
-  $('#parts').onclick = e => { st.parts = st.parts === 'all' ? 'melody' : 'all'; save(); e.currentTarget.textContent = st.parts === 'melody' ? '🎵 Melody' : '🎼 4 parts'; e.currentTarget.setAttribute('aria-pressed', String(st.parts === 'melody')); if (playing) { const k = pass; stopTune(); playTune(k); } };
-  $('#tempo').oninput = e => { st.tempo = +e.target.value; save(); };
-  $('#tempo').onchange = () => { if (playing) { const k = pass; stopTune(); playTune(k); } };
-  $('#scoreB').onclick = e => { const s = $('#score'), on = !s.classList.contains('on'); s.classList.toggle('on', on); e.currentTarget.setAttribute('aria-pressed', String(on)); if (on && !s.dataset.done) { ABCJS.renderAbc('score', h.abc, { responsive: 'resize', add_classes: true }); s.dataset.done = 1; } };
+  const restart = () => { if (playing) { const k = pass; stopTune(); playTune(k); } };
+  $('#inst').onchange = e => { st.inst = e.target.value; save(); toast($('#inst').selectedOptions[0].textContent); restart(); };
+  $('#parts').onclick = e => { st.parts = st.parts === 'all' ? 'melody' : 'all'; save(); e.currentTarget.textContent = st.parts === 'melody' ? '🎵 Melody' : '🎼 4 parts'; e.currentTarget.setAttribute('aria-pressed', String(st.parts === 'melody')); restart(); };
+  $('#tempo').oninput = e => { st.tempo = +e.target.value; save(); }; $('#tempo').onchange = restart;
+  const sb = $('#scoreB'); if (sb) sb.onclick = e => { const s = $('#score'), on = !s.classList.contains('on'); s.classList.toggle('on', on); e.currentTarget.setAttribute('aria-pressed', String(on)); if (on && !s.dataset.done) { ABCJS.renderAbc('score', tune.abc, { responsive: 'resize', add_classes: true }); s.dataset.done = 1; } };
   document.querySelectorAll('.stz').forEach(el => el.onclick = () => { if (document.body.classList.contains('ra-open')) return; const s = el.dataset.s != null ? +el.dataset.s : +el.dataset.r; playTune(s); });
 }
-/* The hymn is read once with abcjs to learn the notes of every part and which syllable is sung on which note. */
-function prepare(h) {
-  const v = ABCJS.renderAbc('scoreTmp', h.abc)[0], au = v.setUpAudio(), tracks = au.tracks.map(t => t.filter(e => e.cmd === 'note'));
+/* Every tune becomes one list of notes: pitch, start, length, loudness, part, and whether it carries the melody. */
+function prepare(h, tune, borrowed) {
+  if (tune.notes) {
+    const notes = tune.notes.map(x => ({ p: x[0], s: x[1], d: x[2], v: x[3], part: x[4], mel: !!x[5] }));
+    return { h, notes, total: tune.total, sync: borrowed ? null : tune.sync };
+  }
+  const v = ABCJS.renderAbc('scoreTmp', tune.abc)[0], au = v.setUpAudio(), tracks = au.tracks.map(t => t.filter(e => e.cmd === 'note'));
+  const notes = []; tracks.forEach((tr, pi) => tr.forEach(e => notes.push({ p: e.pitch, s: e.start, d: e.duration, v: e.volume || 100, part: pi, mel: pi === 0 })));
   const mel = []; v.lines.forEach(l => { if (!l.staff) return; l.staff[0].voices[0].forEach(e => { if (e.el_type === 'note') mel.push(e); }); });
   const tOf = {}; (tracks[0] || []).forEach(e => { if (!(e.startChar in tOf)) tOf[e.startChar] = e.start; });
-  // syllables of each stanza, with the time they are sung, grouped into words
-  const aligned = Math.max(0, ...mel.map(n => n.lyric ? n.lyric.length : 0)), refRows = h.ref.length > 0;
+  const aligned = borrowed ? 0 : Math.max(0, ...mel.map(n => n.lyric ? n.lyric.length : 0)), refRows = (tune.ref || []).length > 0;
   const seq = k => { const out = []; let word = null; for (const n of mel) { if (!n.lyric) continue; const one = n.lyric.length === 1 && refRows; const y = one ? n.lyric[0] : n.lyric[k]; if (!y || !y.syllable || !y.syllable.trim()) continue;
       const t = tOf[n.startChar]; if (t == null) continue; if (!word) { word = { t, ref: one }; out.push(word); } if (y.divider !== '-') word = null; } return out; };
-  return { h, tracks, total: au.totalDuration, aligned, seq };
+  return { h, notes, total: au.totalDuration, aligned, seq };
 }
 /* ---------- the instruments, made live with the Web Audio API ---------- */
 let ac = null, out = null, verb = null;
@@ -178,8 +236,8 @@ const INST = {
   harp: { parts: [[1, 0.8], [2, 0.15]], type: 'triangle', a: 0.003, r: 0.5, g: 0.18, decay: 2.2, wet: 0.45 }
 };
 let nodes = [];
-function note(m, t0, dur, vel, part) {
-  const I = INST[st.inst] || INST.organ, g = ac.createGain(), end = t0 + dur, peak = I.g * (vel / 127) * (part === 0 ? 1.15 : 0.85);
+function note(m, t0, dur, vel, lead) {
+  const I = INST[st.inst] || INST.organ, g = ac.createGain(), end = t0 + dur, peak = I.g * (vel / 127) * (lead ? 1.15 : 0.8);
   let dest = g;
   if (I.cut) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = I.cut; f.connect(g); dest = f; }
   if (I.formant) { const f1 = ac.createBiquadFilter(), f2 = ac.createBiquadFilter(), m2 = ac.createGain(); f1.type = f2.type = 'bandpass'; f1.frequency.value = 650; f2.frequency.value = 1080; f1.Q.value = f2.Q.value = 4; m2.gain.value = 3; m2.connect(f1); m2.connect(f2); f1.connect(g); f2.connect(g); dest = m2; }
@@ -193,19 +251,18 @@ function note(m, t0, dur, vel, part) {
 }
 /* ---------- playing a hymn: one pass of the tune for each stanza, the words lighting up as they are sung ---------- */
 let playing = false, pass = 0, passT0 = 0, raf = 0, timer = 0, scale = 1, words = [];
-function scheduleAmen(t) { const R = (H.tracks[0] && H.tracks[0][H.tracks[0].length - 1] || { pitch: 60 }).pitch; const lo = R - 12; // a plagal "Amen" on the home chord
-  [[lo + 5, lo + 9, lo + 12, R + 5 - 12 + 12], [lo, lo + 4, lo + 7, R]].forEach((ch, i) => ch.forEach((m, j) => note(m, t + i * 1.4 / scale, 1.4 / scale + (i ? 1.2 : 0), 90, j === 3 ? 0 : 1))); return t + 4 / scale; }
+function scheduleAmen(t) { const mel = H.notes.filter(n => n.mel), R = (mel[mel.length - 1] || { p: 60 }).p, lo = R - 12;
+  [[lo + 5, lo + 9, lo + 12, R + 5], [lo, lo + 4, lo + 7, R]].forEach((ch, i) => ch.forEach((m, j) => note(m, t + i * 1.4 / scale, 1.4 / scale + (i ? 1.2 : 0), 90, j === 3))); return t + 4 / scale; }
 function playTune(from) {
   if (!H) return; audio(); window.ONNI_READ && ONNI_READ.stop(); stopTune(); playing = true; document.body.classList.add('playing');
   pass = from == null ? 0 : from; scale = st.tempo; startPass(ac.currentTime + 0.25); paintBtn(); tick();
 }
 function startPass(t) {
-  const P = H.tracks, n = H.h.st.length; passT0 = t;
-  P.forEach((tr, pi) => { if (st.parts === 'melody' && pi > 0) return; tr.forEach(e => note(e.pitch, t + e.start / scale, Math.max(0.08, e.duration / scale - 0.03), e.volume || 100, pi)); });
-  // the words of this stanza: aligned under the notes when the hymn gives them, spread evenly when it does not
+  const n = H.h.st.length; passT0 = t;
+  H.notes.forEach(e => { if (st.parts === 'melody' && !e.mel) return; note(e.p, t + e.s / scale, Math.max(0.08, e.d / scale - 0.03), e.v, e.mel); });
   const sw = [...document.querySelectorAll(`.stz[data-s="${pass}"] .w`)], rw = [...document.querySelectorAll(`.stz[data-r="${pass}"] .w`)];
-  const sq = pass < H.aligned ? H.seq(pass) : null;
-  if (sq) { let a = 0, b = 0; words = sq.map(x => ({ t: t + x.t / scale, el: x.ref ? rw[b++] : sw[a++] })).filter(x => x.el); }
+  if (H.sync && H.sync[pass]) { words = H.sync[pass].map((x, i) => ({ t: t + x / scale, el: sw[i] })).filter(x => x.el); }
+  else if (H.aligned && pass < H.aligned) { const sq = H.seq(pass); let a = 0, b = 0; words = sq.map(x => ({ t: t + x.t / scale, el: x.ref ? rw[b++] : sw[a++] })).filter(x => x.el); }
   else { const all = sw.concat(rw); words = all.map((el, i) => ({ t: t + (i / Math.max(1, all.length)) * H.total / scale, el })); }
   document.querySelectorAll('.stz').forEach(el => el.classList.toggle('on', +el.dataset.s === pass || +el.dataset.r === pass));
   const cur = document.querySelector(`.stz[data-s="${pass}"]`); if (cur) cur.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -217,7 +274,7 @@ function tick() {
   words.forEach(w => { w.el.classList.toggle('sung', w.t <= now); }); let k = -1; for (let i = 0; i < words.length; i++) if (words[i].t <= now) k = i;
   document.querySelectorAll('.w.now').forEach(x => x.classList.remove('now')); if (k >= 0) words[k].el.classList.add('now');
   const p = Math.min(1, Math.max(0, (now - passT0) / (H.total / scale))); $('#prog').style.width = ((pass + p) / n * 100).toFixed(1) + '%';
-  if (pass < n) $('#pinfo').textContent = `Stanza ${pass + 1} of ${n}${H.h.ref.length && words.length && words[Math.max(0, k)] && words[Math.max(0, k)].el.closest('.ref') ? ' · Refrain' : ''}`;
+  if (pass < n) $('#pinfo').textContent = `Stanza ${pass + 1} of ${n}${k >= 0 && words[k].el.closest('.ref') ? ' · Refrain' : ''}`;
   raf = requestAnimationFrame(tick);
 }
 function silence() { const t = ac ? ac.currentTime : 0; nodes.forEach(o => { try { o.stop(t + 0.05); } catch (e) { } }); nodes = []; }
@@ -225,7 +282,8 @@ function stopTune(reset) { playing = false; clearTimeout(timer); cancelAnimation
   document.body.classList.remove('playing'); document.querySelectorAll('.w.now,.w.sung').forEach(x => x.classList.remove('now', 'sung')); document.querySelectorAll('.stz.on').forEach(x => x.classList.remove('on')); if (reset) { pass = 0; if ($('#prog')) $('#prog').style.width = '0'; } paintBtn(); }
 function pauseTune() { const k = pass; stopTune(); pass = k; toast('⏸ Paused. Play starts this stanza again.'); paintBtn(); }
 function paintBtn() { const b = $('#play'); if (b) b.textContent = playing ? '⏸ Pause' : (pass > 0 ? '▶ Stanza ' + (pass + 1) : '▶ Play'); }
-addEventListener('hashchange', () => { pass = 0; route(); });
+document.addEventListener('click', e => { if (e.target.closest('.ra-fab')) stopTune(); });
+addEventListener('hashchange', () => { filt.q = ''; route(); });
 addEventListener('pagehide', () => stopTune());
 route();
 </script>
