@@ -13,6 +13,7 @@ Live at https://onnijoseph.github.io/
 - **The reader's journey:** levels, badges, a daily reading streak, and a shareable library card.
 - **Daily Wisdom:** a verse and key line from the books each day, shareable as an image for WhatsApp Status.
 - **Launch night:** when a book's countdown reaches zero, the library celebrates for a week. A fanfare plays and the voice guide announces the book. A "Now open" banner hangs in the hall, and fireworks fill a night sky over the book's world.
+- **The Holy Bible (`bible/`):** a lectern in the grand hall opens the Bible in nine public-domain versions (KJV, NHEB, BSB, ASV, UKJV, Webster, YLT, BBE, Darby), with side-by-side reading, every version of a verse at once, highlights, search, a verse for each day and read aloud.
 - **Read aloud in every book:** each book can read itself aloud in the device's own voice, word by word on screen. Scripture, prayer, scenarios, questions and actions each have their own sound and light, scenarios pause for the reader's choice, and the reading carries on into the next chapter.
 - **Installable as an app** on phones and computers, and quick to open on weak connections.
 

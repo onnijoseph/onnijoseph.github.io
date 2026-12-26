@@ -73,7 +73,7 @@ const vkey = b => b.id === 'ccc' && isOpen(b) ? 'ccc_open' : b.id;
 function paintDock() {
   $('#chips').innerHTML = BOOKS.map((b, i) => `<button class="chip glass" data-i="${i}" style="--c:${b.cover[1]}"><i>${b.emoji}</i><span>${esc(b.short)}<small>${isOpen(b) ? (doneOf(b) ? doneOf(b) + ' / ' + b.chapters + ' read' : 'Open now') : 'Opens 31 Dec'}</small></span></button>`).join('');
   $('#labels').innerHTML = BOOKS.map((b, i) => `<button class="lbl" data-i="${i}" tabindex="-1"><b>${esc(b.short)}</b><span>${isOpen(b) ? (posOf(b) ? 'Continue' : 'Open now') : 'Opens 31 Dec'}</span></button>`).join('')
-    + `<button class="lbl st" data-st="study" tabindex="-1"><b>🖋️ The author's study</b></button><button class="lbl st" data-st="soon" tabindex="-1"><b>🔮 Coming soon</b></button>`;
+    + `<button class="lbl st" data-st="study" tabindex="-1"><b>🖋️ The author's study</b></button><button class="lbl st" data-st="soon" tabindex="-1"><b>🔮 Coming soon</b></button><button class="lbl st" data-st="bible" tabindex="-1"><b>📜 The Holy Bible</b></button>`;
   const L = latest(), c = $('#cont');
   if (L) { c.classList.add('on'); c.href = enterUrl(L.b); c.querySelector('b').textContent = `${L.b.short}${L.p.l ? ' · ' + L.p.l : ''}`; } else c.classList.remove('on');
 }
@@ -139,6 +139,15 @@ function paintStation(name) {
       <div class="shelf">${BOOKS.map((b, i) => `<a href="#" data-i="${i}"><span style="font-size:20px">${b.emoji}</span><b>${esc(b.short)}</b><span>${isOpen(b) ? 'Open now' : 'Opens 31 Dec'}</span></a>`).join('')}</div>
       <p class="prog">🙏🏾 Thank you for reading. May the word you find here bear fruit in your life.</p>${close}`;
     $('#hear').onclick = () => speak('study', true);
+  } else if (name === 'bible') {
+    let bp = null; try { bp = (JSON.parse(localStorage.getItem('onni-bible')) || {}).pos; } catch (e) { }
+    const VER = [['KJV', 'King James Version'], ['NHEB', 'New Heart English Bible'], ['BSB', 'Berean Standard Bible'], ['ASV', 'American Standard Version'], ['UKJV', 'Updated King James'], ['Webster', "Webster's Bible"], ['YLT', "Young's Literal"], ['BBE', 'Bible in Basic English'], ['Darby', 'Darby Translation']];
+    $('#panel').innerHTML = `<div class="k">📜 The Holy Bible${GUIDE.bible ? ' <button class="hear" id="hear">🎙️ Hear it</button>' : ''}</div><h1>The Holy Bible</h1><p class="sub">Sixty-six books in nine versions</p>
+      <p class="bl">The Word that every book in this library opens. Read it chapter by chapter, compare versions side by side, mark the verses that speak to you and listen to it read aloud with sound and light.</p>
+      <div class="acts"><a class="btn main" href="bible/${bp ? '#' + bp.b + '-' + bp.c : '#home'}" id="go">${bp ? '▶ Continue reading' : '📖 Open the Bible'}</a><div class="row"><a class="btn" href="bible/#19-23">🎶 Psalm 23</a><a class="btn" href="bible/#43-1">✝️ The Gospel of John</a></div></div>
+      <div class="shelf">${VER.map(v => `<a href="bible/#home" data-ver="${v[0]}"><span style="font-size:20px">📖</span><b>${v[0]}</b><span>${esc(v[1])}</span></a>`).join('')}</div>${close}`;
+    $('#panel').querySelectorAll('[data-ver]').forEach(a => a.onclick = e => { try { const o = JSON.parse(localStorage.getItem('onni-bible')) || {}; o.ver = a.dataset.ver; localStorage.setItem('onni-bible', JSON.stringify(o)); } catch (x) { } });
+    const hb = $('#hear'); if (hb) hb.onclick = () => speak('bible', true);
   } else {
     const on = data.progress && data.progress.notify;
     $('#panel').innerHTML = `<div class="k">🔮 Coming soon <button class="hear" id="hear">🎙️ Hear it</button></div><h1>More books are on their way</h1><p class="sub">The next titles appear on this shelf first.</p>
@@ -164,6 +173,7 @@ async function tour() {
     }
     await step(() => goStation('study', true)); await step(() => speak('study', true)); await step(() => wait(700));
     await step(() => goStation('soon', true)); await step(() => speak('soon', true)); await step(() => wait(700));
+    if (GUIDE.bible) { await step(() => goStation('bible', true)); await step(() => speak('bible', true)); await step(() => wait(700)); }
     leaveStation(); toast('✨ That is the library. Choose a book and step in.');
   } catch (e) { if (e) console.warn(e); }
   touring = false; document.body.classList.remove('touring');
