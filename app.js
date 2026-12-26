@@ -165,10 +165,10 @@ function paintStation(name) {
     const hb = $('#hear'); if (hb) hb.onclick = () => speak('bible', true);
   } else if (name === 'hymns') {
     let hr = []; try { hr = (JSON.parse(localStorage.getItem('onni-hymns')) || {}).recent || []; } catch (e) { }
-    $('#panel').innerHTML = `<div class="k">🎶 The Hymn Book</div><h1>The Hymn Book</h1><p class="sub">3,112 hymns in six hymn books</p>
+    $('#panel').innerHTML = `<div class="k">🎶 The Hymn Book</div><h1>The Hymn Book</h1><p class="sub">3,122 hymns in six hymn books</p>
       <p class="bl">The Celestial Church of Christ hymns in Yoruba and English, classic hymns of the church, historic hymns of the ages, Echoes of Grace, and Sankey's Sacred Songs and Solos. Let the pipe organ, piano, strings, brass, harp or choir play every part while the words light up as you sing along.</p>
       <div class="acts"><a class="btn main" href="hymns/${hr.length ? '#' + (typeof hr[0] === 'number' ? 'classic-' + hr[0] : hr[0]) : '#home'}">${hr.length ? '▶ Back to your last hymn' : '🎶 Open the Hymn Book'}</a></div>
-      <div class="shelf">${[['🤍', 'Iwe Orin (Yoruba)', 'cccy', '443 hymns'], ['🕊️', 'CCC Hymns (English)', 'ccce', '441 hymns'], ['⛪', 'Classic Hymns', 'classic', '289 hymns'], ['🕯️', 'Hymns of the Ages', 'ages', '375 hymns'], ['🕊️', 'Echoes of Grace', 'eog', '364 hymns'], ['📖', 'Sacred Songs and Solos', 'sss', '1,200 hymns'], ['🔢', 'Any CCC hymn by number', 'ccc', 'Opens CCC Hymns']].map(g => `<a href="hymns/#${g[2]}"><span style="font-size:20px">${g[0]}</span><b>${g[1]}</b><span>${g[3]}</span></a>`).join('')}</div>${close}`;
+      <div class="shelf">${[['🤍', 'Iwe Orin (Yoruba)', 'cccy', '448 hymns'], ['🕊️', 'CCC Hymns (English)', 'ccce', '446 hymns'], ['⛪', 'Classic Hymns', 'classic', '289 hymns'], ['🕯️', 'Hymns of the Ages', 'ages', '375 hymns'], ['🕊️', 'Echoes of Grace', 'eog', '364 hymns'], ['📖', 'Sacred Songs and Solos', 'sss', '1,200 hymns'], ['🔢', 'Any CCC hymn by number', 'ccc', 'Opens CCC Hymns']].map(g => `<a href="hymns/#${g[2]}"><span style="font-size:20px">${g[0]}</span><b>${g[1]}</b><span>${g[3]}</span></a>`).join('')}</div>${close}`;
   } else {
     const on = data.progress && data.progress.notify;
     $('#panel').innerHTML = `<div class="k">🔮 Coming soon <button class="hear" id="hear">🎙️ Hear it</button></div><h1>More books are on their way</h1><p class="sub">The next titles appear on this shelf first.</p>

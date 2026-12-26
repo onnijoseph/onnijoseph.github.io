@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>The Hymn Book · The Living Library</title>
-<meta name="description" content="3,112 hymns in six hymn books, with words, music and a pipe organ that plays every part. Part of The Living Library by Engr. (Dr.) Joseph Yusuf ONNI.">
+<meta name="description" content="3,122 hymns in six hymn books, with words, music and a pipe organ that plays every part. Part of The Living Library by Engr. (Dr.) Joseph Yusuf ONNI.">
 <meta property="og:title" content="The Hymn Book · The Living Library">
-<meta property="og:description" content="3,112 hymns in six hymn books, with a pipe organ that plays along as you sing.">
+<meta property="og:description" content="3,122 hymns in six hymn books, with a pipe organ that plays along as you sing.">
 <meta property="og:image" content="https://onnijoseph.github.io/hymns/share.jpg">
 <meta property="og:url" content="https://onnijoseph.github.io/hymns/">
 <meta name="twitter:card" content="summary_large_image">
@@ -156,8 +156,8 @@ async function coll(c) {
 }
 function ccc() {
   $('#main').innerHTML = `<div class="colhead"><span class="e">✝️</span><div><h1>Celestial Church of Christ Hymns</h1><p>Iwe Orin Ijo Mimo ti Kristi lati Orun wa</p></div></div>
-    <div class="card"><h2>📖 Read the hymn book</h2><p class="note"><a href="#cccy">🤍 Iwe Orin, Yorùbá (443 hymns)</a> · <a href="#ccce">🕊️ Celestial Church of Christ Hymns, English (441 hymns)</a></p></div>
-    <div class="card"><h2>🔢 Open a hymn by number</h2><p class="note">Type the hymn number and choose the language. The hymn opens right here when it is in this book (443 in Yorùbá, 441 in English); any other number opens in the CCC Hymns app online.</p>
+    <div class="card"><h2>📖 Read the hymn book</h2><p class="note"><a href="#cccy">🤍 Iwe Orin, Yorùbá (448 hymns)</a> · <a href="#ccce">🕊️ Celestial Church of Christ Hymns, English (446 hymns)</a></p></div>
+    <div class="card"><h2>🔢 Open a hymn by number</h2><p class="note">Type the hymn number and choose the language. The hymn opens right here when it is in this book (448 in Yorùbá, 446 in English); any other number opens in the CCC Hymns app online.</p>
       <div class="lang" id="lang" style="margin-top:10px"><button data-l="Yoruba" aria-pressed="${st.ccl === 'Yoruba'}">Yorùbá</button><button data-l="English" aria-pressed="${st.ccl === 'English'}">English</button></div>
       <form class="pad" id="pad"><input id="num" type="number" inputmode="numeric" min="1" max="999" placeholder="No." required><button class="btn" type="submit">Open hymn ↗</button></form>
       <div class="chips" style="margin-top:8px">${[1, 2, 3, 5, 10, 50, 100, 539].map(n => `<button class="chip" data-n="${n}">${n}</button>`).join('')}</div></div>
