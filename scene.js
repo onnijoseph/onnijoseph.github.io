@@ -546,7 +546,7 @@ export function createWorld(canvas, books, author, hooks) {
   const party = { on: false, id: null, hall: null, fw: null };
   /* ---------- immersive view: look around by moving the phone (or dragging), walk by tapping the floor, choose by holding your gaze ---------- */
   const DEG = Math.PI / 180, qTmp = new THREE.Quaternion(), qX = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), eul = new THREE.Euler(), zee = new THREE.Vector3(0, 0, 1), qY = new THREE.Quaternion(), yAx = new THREE.Vector3(0, 1, 0);
-  const floorPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), fwd = new THREE.Vector3(), hitP = new THREE.Vector3(), center = new THREE.Vector2(0, 0);
+  const floorPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), fwd = new THREE.Vector3(), hitP = new THREE.Vector3(), center = new THREE.Vector2(0, 0), center2 = new THREE.Vector2();
   const pickables = () => shop.heroes.concat([shop.stations.study, shop.stations.soon, shop.stations.bible, shop.stations.hymns]);
   function targetAt(origin, dir) { ray.set(origin, dir); const hit = ray.intersectObjects(pickables(), true)[0]; if (!hit || hit.distance > 9) return null; let o = hit.object; while (o && !o.userData.base && !o.userData.station) o = o.parent; if (!o) return null; return o.userData.station ? { st: o.userData.station } : { i: o.userData.base.i }; }
   const sameT = (a, b) => a && b && a.st === b.st && a.i === b.i;
@@ -579,7 +579,9 @@ export function createWorld(canvas, books, author, hooks) {
       ray.setFromCamera(center, camera);
     } else { const xc = renderer.xr.getCamera(); xc.getWorldPosition(hitP); fwd.set(0, 0, -1).applyQuaternion(xc.getWorldQuaternion(qTmp)); ray.set(hitP, fwd); }
     // gaze: hold a book or station in the middle of your view to choose it
-    const tg = targetAt(ray.ray.origin.clone(), ray.ray.direction.clone()); const now = performance.now();
+    let tg = targetAt(ray.ray.origin.clone(), ray.ray.direction.clone()); const now = performance.now();
+    if (!tg && !xr) for (const [dx, dy] of [[0.05, 0], [-0.05, 0], [0, 0.05], [0, -0.05]]) { ray.setFromCamera(center2.set(dx, dy), camera); tg = targetAt(ray.ray.origin.clone(), ray.ray.direction.clone()); if (tg) break; }
+    if (tg) imm.seen = now; else if (imm.gaze && now - (imm.seen || 0) < 700) tg = imm.gaze; // a brief slip off a floating book keeps the gaze
     if (!sameT(tg, imm.gaze)) { imm.gaze = tg; imm.g0 = now; hooks.onGaze && hooks.onGaze(tg, 0); }
     else if (tg) { const k = Math.min(1, (now - imm.g0) / 1600); hooks.onGaze && hooks.onGaze(tg, k); if (xrRing) { xrRing.visible = true; xrRing.scale.setScalar(0.6 + k * 0.6); xrRing.material.opacity = 0.4 + k * 0.6; } if (k >= 1) { imm.gaze = null; chooseT(tg); } }
     if (!tg && xrRing) xrRing.visible = false;
