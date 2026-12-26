@@ -8,6 +8,21 @@ const ROLES = ['Church member', 'Student', 'Professional', 'Entrepreneur', 'Past
 const NAME = 'The Living Library', SITE = 'https://onnijoseph.github.io/';
 const sound = createSound();
 const wait = ms => new Promise(r => setTimeout(r, ms));
+const LBL = { on: true, els: null }; const lblCheck = () => { const el = $('#labels'); LBL.on = !!el && getComputedStyle(el).display !== 'none'; }; addEventListener('resize', lblCheck);
+/* ---------- immersive view ---------- */
+function immUI(s) {
+  if ('on' in s) { document.body.classList.toggle('imm', s.on); $('#immHint').innerHTML = s.on ? hintText(false) : ''; $('#immCap').textContent = ''; if (!s.on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); if (s.on) { sound.tap(); setTimeout(() => $('#immHint').classList.add('fade'), 6500); } else $('#immHint').classList.remove('fade'); }
+  if (s.gyro) $('#immHint').innerHTML = hintText(true);
+}
+const hintText = gyro => `<b>🥽 You are inside the library</b>${gyro ? 'Turn and tilt your phone to look around.' : (matchMedia('(pointer:coarse)').matches ? 'Drag to look around.' : 'Drag to look around, or use the arrow keys to walk.')}<br>Tap the floor to walk there. Hold your gaze on a book to step inside.`;
+function gazeUI(tg, k) { const r = $('#reticle'); r.style.setProperty('--k', (k * 360).toFixed(0) + 'deg'); r.classList.toggle('on', !!tg);
+  $('#immCap').textContent = !tg ? '' : tg.st ? { study: "🖋️ The author's study", soon: '🔮 Coming soon', bible: '📜 The Holy Bible', hymns: '🎶 The Hymn Book' }[tg.st] : BOOKS[tg.i].emoji + ' ' + BOOKS[tg.i].title; }
+async function goImmersive() {
+  if (!world || busy || touring) return; if (station) leaveStation(true);
+  try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch (e) { }
+  try { if (document.documentElement.requestFullscreen && matchMedia('(pointer:coarse)').matches) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { }
+  world.immersive(true);
+}
 let world = null, cur = -1, station = null, user = null, profile = null, data = {}, busy = false;
 
 /* ---------- reading positions and reading days (kept on this device and in the account) ---------- */
@@ -338,7 +353,12 @@ async function start() {
     world = mod.createWorld($('#c'), BOOKS, AUTHOR, {
       onPick: i => { if (!touring) choose(i); }, onStation: s => { if (!touring) goStation(s); },
       onHover: h => { document.querySelectorAll('.lbl').forEach((l, i) => l.classList.toggle('hv', i === h)); if (h >= 0) sound.tap(); },
-      onFrame: pts => { const ls = document.querySelectorAll('.lbl'); pts.forEach((p, i) => { const l = ls[i]; if (!l) return; l.style.left = p.x + 'px'; l.style.top = p.y + 'px'; l.classList.toggle('lo', i < BOOKS.length && i % 2 === 1); l.style.opacity = p.vis && !station ? 1 : 0; }); }
+      onFrame: pts => { // labels float over the 3D hall; they are hidden on small screens, so nothing is done there
+        if (!LBL.on) return; if (!LBL.els || LBL.els.length !== pts.length) LBL.els = [...document.querySelectorAll('.lbl')].map(el => ({ el, x: -1, y: -1, o: -1 }));
+        pts.forEach((p, i) => { const L = LBL.els[i]; if (!L) return; const o = p.vis && !station ? 1 : 0;
+          if (Math.abs(L.x - p.x) > 0.5 || Math.abs(L.y - p.y) > 0.5) { L.el.style.left = p.x + 'px'; L.el.style.top = p.y + 'px'; L.x = p.x; L.y = p.y; }
+          if (o !== L.o) { L.el.style.opacity = o; L.o = o; L.el.classList.toggle('lo', i < BOOKS.length && i % 2 === 1); } }); },
+      onImmersive: s => immUI(s), onGaze: (tg, k) => gazeUI(tg, k), onXR: ok => { const b = $('#vrBtn'); if (b) b.hidden = !ok; }
     });
   } catch (e) { console.warn(e); world = null; flat(); return; }
   authorReady.then(() => { if (AUTH.photo && world.setPortrait) world.setPortrait(AUTH.photo); });
@@ -350,4 +370,7 @@ async function start() {
   if (new URLSearchParams(location.search).has('skip')) $('#enter').click();
 }
 start();
+lblCheck();
+$('#immBtn').onclick = goImmersive; $('#immX').onclick = () => world && world.immersive(false);
+$('#vrBtn').onclick = async () => { if (!world) return; try { await world.enterXR(); } catch (e) { toast('The headset could not start. Please try again.'); } };
 window.__shop = { party, choose, back, goStation, leaveStation, tour, endTour, sound, journey, get cur() { return cur; }, BOOKS };

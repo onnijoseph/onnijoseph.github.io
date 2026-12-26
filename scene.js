@@ -461,8 +461,13 @@ function hallParty(scene, book) {
 /* ---------- the world: renderer, camera, interaction ---------- */
 export function createWorld(canvas, books, author, hooks) {
   const mobile = matchMedia('(pointer:coarse)').matches, reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance' });
-  const PR = Math.min(devicePixelRatio || 1, mobile ? 1.5 : 2); renderer.setPixelRatio(PR);
+  const Q0 = new URLSearchParams(location.search);
+  // quality: 0 = light (older phones), 1 = phones and tablets, 2 = computers
+  const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
+  let tier = Q0.has('q') ? +Q0.get('q') : !mobile ? 2 : (cores <= 4 || mem <= 3) ? 0 : 1;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: tier === 2, powerPreference: 'high-performance', stencil: false });
+  const PR_MAX = Math.min(devicePixelRatio || 1, tier === 2 ? 2 : 1.35), PR_MIN = Math.min(PR_MAX, tier === 2 ? 0.9 : 0.7);
+  let PR = tier === 0 ? Math.min(1, PR_MAX) : PR_MAX; renderer.setPixelRatio(PR);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = THREE.SRGBColorSpace;
   const Q = new URLSearchParams(location.search), DBG = { nobloom: Q.has('nobloom'), noenv: Q.has('noenv'), exp: +Q.get('exp') || 0 };
   if (DBG.exp) renderer.toneMappingExposure = DBG.exp;
@@ -470,35 +475,50 @@ export function createWorld(canvas, books, author, hooks) {
   const camera = new THREE.PerspectiveCamera(48, 1, 0.05, 200);
   const shop = buildShop(books, author); shop.scene.environment = env; shop.scene.environmentIntensity = 0.4;
   const spaces = {}; const space = id => { if (!spaces[id]) { const b = books.find(x => x.id === id); const sp = SPACES[b.theme](b); if (!DBG.noenv) { sp.scene.environment = env; sp.scene.environmentIntensity = 0.35; } spaces[id] = sp; } return spaces[id]; };
-  let composer = null, bloom = null; const useBloom = !DBG.nobloom && !mobile || (navigator.hardwareConcurrency || 4) >= 6;
+  let composer = null, bloom = null; const useBloom = !DBG.nobloom && tier === 2;
+  if (tier < 2) { // phones: the glow sprites carry the light of the stations, so their extra lamps are left out
+    const extra = []; shop.scene.traverse(o => { if (o.isPointLight && o.parent !== shop.scene) extra.push(o); }); extra.forEach(o => o.parent.remove(o));
+    shop.scene.traverse(o => { if (o.isHemisphereLight) o.intensity *= 1.35; });
+  }
   function setupComposer(scene) { if (!useBloom) return; composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera)); bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.4, 0.45, 1.0); composer.addPass(bloom); composer.addPass(new OutputPass()); }
   let active = shop.scene; setupComposer(active);
-  function setScene(sc, strength) { active = sc; if (composer) { composer.passes[0].scene = sc; bloom.strength = strength * 0.6; } }
+  function setScene(sc, strength) { active = sc; if (composer && bloom) { composer.passes[0].scene = sc; bloom.strength = strength * 0.6; } }
   const ptsPR = o => o.isPoints && o.material.uniforms && (o.material.uniforms.uPR.value = PR);
+  function setPR(v) { v = Math.max(PR_MIN, Math.min(PR_MAX, Math.round(v * 20) / 20)); if (v === PR) return; PR = v; renderer.setPixelRatio(PR); if (composer) { composer.setPixelRatio(PR); composer.setSize(innerWidth, innerHeight); } active.traverse(ptsPR); }
+  // keeps the frame rate smooth: the picture gets a little softer when the device is struggling, and sharper again when it is not
+  const perf = { n: 0, sum: 0, good: 0 };
+  function adapt(ms) { if (renderer.xr.isPresenting) return; perf.n++; perf.sum += ms; if (perf.n < 45) return; const avg = perf.sum / perf.n; perf.n = perf.sum = 0;
+    if (avg > 24) { perf.good = 0; if (PR <= PR_MIN && composer) { composer = null; bloom = null; } else setPR(PR * 0.85); } else if (avg < 17.5) { if (++perf.good >= 3) { perf.good = 0; setPR(PR + 0.1); } } else perf.good = 0; }
   shop.scene.traverse(ptsPR);
 
   // camera state
   const OVER = { pos: new THREE.Vector3(0, 2.35, 6.4), tgt: new THREE.Vector3(0, 1.35, 0) };
   const cam = { pos: new THREE.Vector3(0, 2.2, 13), tgt: new THREE.Vector3(0, 1.8, 0) };
   let tween = null, mode = 'intro', focus = -1, look = { x: 0, y: 0, tx: 0, ty: 0 }, tilt = { x: 0, y: 0 }, curSpace = null, spaceT0 = 0;
+  const imm = { on: false, yaw: 0, pitch: 0, off: 0, gyro: false, dq: null, pos: new THREE.Vector3(0, 1.6, 4.6), to: new THREE.Vector3(0, 1.6, 4.6), gaze: null, g0: 0, keys: {} };
   function tweenTo(pos, tgt, dur, done) { tween = { p0: cam.pos.clone(), t0: cam.tgt.clone(), p1: pos.clone(), t1: tgt.clone(), s: performance.now(), d: reduced ? 1 : dur * 1000, done }; }
   // pointer look and picking
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null, hover = -1;
   function pick(e) { const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const hit = ray.intersectObjects(shop.heroes.concat([shop.stations.study, shop.stations.soon, shop.stations.bible, shop.stations.hymns]), true)[0]; if (!hit) return -1; let o = hit.object; while (o && !o.userData.base && !o.userData.station) o = o.parent; if (o && o.userData.station) return o.userData.station; return o ? o.userData.base.i : -1; }
   canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, lx: look.tx, ly: look.ty }; });
-  addEventListener('pointerup', e => { if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null; if (moved < 8 && mode === 'shop' && e.target === canvas) { const i = pick(e); if (typeof i === 'string') hooks.onStation(i); else if (i >= 0) hooks.onPick(i); } });
-  addEventListener('pointermove', e => { if (down && e.buttons) { look.tx = Math.max(-0.9, Math.min(0.9, down.lx - (e.clientX - down.x) / innerWidth * 2.2)); look.ty = Math.max(-0.35, Math.min(0.35, down.ly - (e.clientY - down.y) / innerHeight * 1.2)); }
+  addEventListener('pointerup', e => { if (imm.on) { down = null; return; } if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null; if (moved < 8 && mode === 'shop' && e.target === canvas) { const i = pick(e); if (typeof i === 'string') hooks.onStation(i); else if (i >= 0) hooks.onPick(i); } });
+  addEventListener('pointermove', e => { if (imm.on) return; if (down && e.buttons) { look.tx = Math.max(-0.9, Math.min(0.9, down.lx - (e.clientX - down.x) / innerWidth * 2.2)); look.ty = Math.max(-0.35, Math.min(0.35, down.ly - (e.clientY - down.y) / innerHeight * 1.2)); }
     else if (!mobile) { look.tx = -((e.clientX / innerWidth) - 0.5) * 0.35; look.ty = -((e.clientY / innerHeight) - 0.5) * 0.15; if (mode === 'shop') { const h = pick(e); if (h !== hover) { hover = h; canvas.style.cursor = typeof h === 'string' || h >= 0 ? 'pointer' : 'grab'; hooks.onHover(typeof h === 'string' ? -1 : h); } } } });
   addEventListener('deviceorientation', e => { if (e.gamma == null) return; tilt.x = Math.max(-1, Math.min(1, e.gamma / 30)) * 0.25; tilt.y = Math.max(-1, Math.min(1, (e.beta - 45) / 40)) * 0.12; });
-  function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 58 : 48; camera.updateProjectionMatrix();
+  function resize() { if (renderer.xr.isPresenting) return; const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = imm.on ? (w < h ? 70 : 62) : (w < h ? 58 : 48); camera.updateProjectionMatrix();
     const hf = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect), d = Math.max(6.4, 2.75 / Math.tan(hf) + 0.6); OVER.pos.set(0, 2.35 + (d - 6.4) * 0.3, d); OVER.tgt.set(0, 1.35 - (d - 6.4) * 0.04, 0); if (mode === 'shop' && !tween) cam.pos.copy(OVER.pos), cam.tgt.copy(OVER.tgt); if (composer) composer.setSize(w, h); }
   addEventListener('resize', resize); resize();
   const clock = new THREE.Clock(); const v3 = new THREE.Vector3();
   const proj = () => { const z = v3.clone().applyMatrix4(camera.matrixWorldInverse).z; v3.project(camera); return { x: (v3.x + 1) / 2 * innerWidth, y: (1 - v3.y) / 2 * innerHeight, vis: z < 0 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1 }; };
   const STATIONS = { study: [new THREE.Vector3(-2.3, 2.1, 5.4), new THREE.Vector3(-5.6, 1.45, 3.4)], soon: [new THREE.Vector3(3.2, 2.1, -0.9), new THREE.Vector3(6.3, 1.4, -4.7)], bible: [new THREE.Vector3(2.2, 2.2, 5.6), new THREE.Vector3(5.4, 1.5, 3.5)], hymns: [new THREE.Vector3(-3.2, 2.2, -0.9), new THREE.Vector3(-6.3, 1.9, -4.7)] };
-  function frame() {
-    requestAnimationFrame(frame); const t = clock.getElapsedTime();
+  let lastF = 0;
+  function frame(now) {
     if (document.hidden) return;
+    now = now || performance.now(); const xr = renderer.xr.isPresenting;
+    if (!xr && mobile && now - lastF < 15.5) return;
+    const ms = lastF ? now - lastF : 16; lastF = now; if (ms < 250) adapt(ms);
+    const t = clock.getElapsedTime();
+    if (imm.on || xr) { immersiveFrame(t, ms / 1000, xr); return; }
     if (tween) { const k = Math.min(1, (performance.now() - tween.s) / tween.d), e = ease(k); cam.pos.lerpVectors(tween.p0, tween.p1, e); cam.tgt.lerpVectors(tween.t0, tween.t1, e); if (k >= 1) { const d = tween.done; tween = null; d && d(); } }
     look.x += (look.tx + tilt.x - look.x) * 0.06; look.y += (look.ty + tilt.y - look.y) * 0.06;
     if (active === shop.scene) {
@@ -524,8 +544,67 @@ export function createWorld(canvas, books, author, hooks) {
     if (composer) composer.render(); else renderer.render(active, camera);
   }
   const party = { on: false, id: null, hall: null, fw: null };
-  frame();
-  return {
+  /* ---------- immersive view: look around by moving the phone (or dragging), walk by tapping the floor, choose by holding your gaze ---------- */
+  const DEG = Math.PI / 180, qTmp = new THREE.Quaternion(), qX = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), eul = new THREE.Euler(), zee = new THREE.Vector3(0, 0, 1), qY = new THREE.Quaternion(), yAx = new THREE.Vector3(0, 1, 0);
+  const floorPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), fwd = new THREE.Vector3(), hitP = new THREE.Vector3(), center = new THREE.Vector2(0, 0);
+  const pickables = () => shop.heroes.concat([shop.stations.study, shop.stations.soon, shop.stations.bible, shop.stations.hymns]);
+  function targetAt(origin, dir) { ray.set(origin, dir); const hit = ray.intersectObjects(pickables(), true)[0]; if (!hit || hit.distance > 9) return null; let o = hit.object; while (o && !o.userData.base && !o.userData.station) o = o.parent; if (!o) return null; return o.userData.station ? { st: o.userData.station } : { i: o.userData.base.i }; }
+  const sameT = (a, b) => a && b && a.st === b.st && a.i === b.i;
+  addEventListener('deviceorientation', e => { if (!imm.on || e.alpha == null) return; const orient = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    eul.set(e.beta * DEG, e.alpha * DEG, -e.gamma * DEG, 'YXZ'); const q = new THREE.Quaternion().setFromEuler(eul); q.multiply(qX); q.multiply(qTmp.setFromAxisAngle(zee, -orient * DEG));
+    if (!imm.gyro) { fwd.set(0, 0, -1).applyQuaternion(q); imm.off = -Math.atan2(-fwd.x, -fwd.z); imm.gyro = true; hooks.onImmersive && hooks.onImmersive({ gyro: true }); }
+    imm.dq = q; });
+  canvas.addEventListener('pointerdown', e => { if (!imm.on) return; imm.drag = { x: e.clientX, y: e.clientY, yaw: imm.yaw, pitch: imm.pitch, off: imm.off, moved: 0 }; });
+  addEventListener('pointermove', e => { const d = imm.drag; if (!imm.on || !d || !e.buttons) return; const dx = (e.clientX - d.x) / innerWidth, dy = (e.clientY - d.y) / innerHeight; d.moved = Math.max(d.moved, Math.hypot(e.clientX - d.x, e.clientY - d.y));
+    if (imm.gyro) imm.off = d.off + dx * 2.6; else { imm.yaw = d.yaw + dx * 3.2; imm.pitch = Math.max(-1.1, Math.min(1.1, d.pitch + dy * 2)); } });
+  addEventListener('pointerup', e => { const d = imm.drag; imm.drag = null; if (!imm.on || !d || d.moved > 8 || e.target !== canvas) return;
+    const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+    const tg = targetAt(ray.ray.origin.clone(), ray.ray.direction.clone()); if (tg) return chooseT(tg);
+    if (ray.ray.intersectPlane(floorPl, hitP)) walkTo(hitP.x, hitP.z); });
+  addEventListener('keydown', e => { if (imm.on) imm.keys[e.key.toLowerCase()] = true; if (imm.on && e.key === 'Escape') api.immersive(false); });
+  addEventListener('keyup', e => { imm.keys[e.key.toLowerCase()] = false; });
+  function walkTo(x, z) { imm.to.set(Math.max(-5.2, Math.min(5.2, x)), 1.6, Math.max(-3.4, Math.min(6.2, z))); hooks.onImmersive && hooks.onImmersive({ walk: true }); }
+  function chooseT(tg) { if (navigator.vibrate) navigator.vibrate(30); const xr = renderer.xr.getSession(); if (xr) xr.end(); api.immersive(false); setTimeout(() => tg.st ? hooks.onStation(tg.st) : hooks.onPick(tg.i), 350); }
+  function immersiveFrame(t, dt, xr) {
+    shop.tick(t);
+    shop.heroes.forEach((bk, i) => { const B = bk.userData.base, g = imm.gaze && imm.gaze.i === i; bk.position.y += ((B.y + (g ? 0.15 : Math.sin(t * 1.3 + i) * 0.04)) - bk.position.y) * 0.1; bk.rotation.y += (B.ry + Math.sin(t * 0.6 + i * 1.3) * 0.18 - bk.rotation.y) * 0.08; bk.userData.halo.material.opacity = 0.3 + (g ? 0.4 : 0) + Math.sin(t * 2 + i) * 0.06; });
+    if (!xr) {
+      const k = imm.keys, sp = 2.2 * dt; fwd.set(0, 0, -1).applyQuaternion(camera.quaternion); fwd.y = 0; fwd.normalize();
+      if (k.w || k.arrowup) walkTo(imm.to.x + fwd.x * sp * 2, imm.to.z + fwd.z * sp * 2); if (k.s || k.arrowdown) walkTo(imm.to.x - fwd.x * sp * 2, imm.to.z - fwd.z * sp * 2);
+      if (k.a || k.arrowleft) { if (imm.gyro) imm.off += dt * 1.6; else imm.yaw += dt * 1.6; } if (k.d || k.arrowright) { if (imm.gyro) imm.off -= dt * 1.6; else imm.yaw -= dt * 1.6; }
+      imm.pos.lerp(imm.to, 1 - Math.pow(0.02, dt)); const bob = imm.pos.distanceTo(imm.to) > 0.05 && !reduced ? Math.sin(t * 9) * 0.02 : 0;
+      camera.position.set(imm.pos.x, imm.pos.y + bob, imm.pos.z);
+      if (imm.gyro && imm.dq) { qY.setFromAxisAngle(yAx, imm.off); camera.quaternion.copy(qY).multiply(imm.dq); }
+      else camera.quaternion.setFromEuler(eul.set(imm.pitch, imm.yaw, 0, 'YXZ'));
+      ray.setFromCamera(center, camera);
+    } else { const xc = renderer.xr.getCamera(); xc.getWorldPosition(hitP); fwd.set(0, 0, -1).applyQuaternion(xc.getWorldQuaternion(qTmp)); ray.set(hitP, fwd); }
+    // gaze: hold a book or station in the middle of your view to choose it
+    const tg = targetAt(ray.ray.origin.clone(), ray.ray.direction.clone()); const now = performance.now();
+    if (!sameT(tg, imm.gaze)) { imm.gaze = tg; imm.g0 = now; hooks.onGaze && hooks.onGaze(tg, 0); }
+    else if (tg) { const k = Math.min(1, (now - imm.g0) / 1600); hooks.onGaze && hooks.onGaze(tg, k); if (xrRing) { xrRing.visible = true; xrRing.scale.setScalar(0.6 + k * 0.6); xrRing.material.opacity = 0.4 + k * 0.6; } if (k >= 1) { imm.gaze = null; chooseT(tg); } }
+    if (!tg && xrRing) xrRing.visible = false;
+    renderer.render(shop.scene, camera);
+  }
+  /* ---------- VR headsets (WebXR) ---------- */
+  let xrOK = false, xrRig = null, xrRing = null;
+  if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then(ok => { xrOK = ok; hooks.onXR && hooks.onXR(ok); }).catch(() => {});
+  async function enterXR() {
+    const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] });
+    renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor');
+    if (!xrRig) { xrRig = new THREE.Group(); xrRing = new THREE.Mesh(new THREE.RingGeometry(0.018, 0.026, 32), new THREE.MeshBasicMaterial({ color: '#f3dc9a', transparent: true, depthTest: false, toneMapped: false })); xrRing.position.z = -1.2; xrRing.renderOrder = 999; xrRing.visible = false;
+      for (const k of [0, 1]) { const c = renderer.xr.getController(k); c.addEventListener('select', () => { fwd.set(0, 0, -1).applyQuaternion(c.getWorldQuaternion(qTmp)); c.getWorldPosition(hitP); const tg = targetAt(hitP.clone(), fwd.clone()); if (tg) chooseT(tg); });
+        const beam = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -4)]), new THREE.LineBasicMaterial({ color: '#f3dc9a', transparent: true, opacity: 0.6 })); c.add(beam); xrRig.add(c); } }
+    shop.scene.add(xrRig); xrRig.position.set(0, 0, 4.6); xrRig.add(camera); camera.add(xrRing); camera.position.set(0, 0, 0); camera.quaternion.identity();
+    imm.on = true; setScene(shop.scene, 0.55);
+    session.addEventListener('end', () => { xrRig.remove(camera); camera.remove(xrRing); shop.scene.remove(xrRig); renderer.xr.enabled = false; api.immersive(false); resize(); });
+    await renderer.xr.setSession(session);
+  }
+  renderer.setAnimationLoop(frame);
+  const api = {
+    immersive(on) { if (on === imm.on) return; if (on) { if (curSpace) return; imm.on = true; imm.gyro = false; imm.dq = null; imm.yaw = 0; imm.pitch = -0.08; imm.off = 0; imm.pos.set(0, 1.6, 4.6); imm.to.copy(imm.pos); imm.gaze = null; camera.fov = innerWidth < innerHeight ? 70 : 62; camera.updateProjectionMatrix(); }
+      else { imm.on = false; imm.gaze = null; resize(); cam.pos.copy(OVER.pos); cam.tgt.copy(OVER.tgt); mode = 'shop'; }
+      hooks.onImmersive && hooks.onImmersive({ on: imm.on }); },
+    get xr() { return xrOK; }, enterXR,
     intro(done) { mode = 'intro'; tweenTo(OVER.pos, OVER.tgt, 3.2, () => { mode = 'shop'; done && done(); }); },
     focus(i, done) { focus = i; mode = 'focus'; const bk = shop.heroes[i], B = bk.userData.base; const dir = new THREE.Vector3(B.x, 0, B.z).normalize(); if (dir.lengthSq() < 0.01) dir.set(0, 0, 1);
       const pos = new THREE.Vector3(B.x + dir.x * 1.25, B.y + 0.35, B.z + Math.max(0.9, dir.z * 1.25 + 0.6)); tweenTo(pos, new THREE.Vector3(B.x, B.y + 0.22, B.z), 1.4, () => {
@@ -545,7 +624,10 @@ export function createWorld(canvas, books, author, hooks) {
         sp.scene.traverse(o => { if (o.isHemisphereLight) { o.intensity = 0.5; o.color.set('#9fb4ff'); o.groundColor.set('#1a2850'); } else if (o.isDirectionalLight) { o.intensity = 0.9; o.color.set('#ffe2a8'); } else if (o.isMesh && o.material.blending === THREE.AdditiveBlending && o.geometry.type === 'CylinderGeometry') { o.material.opacity = 0.05; o.material.color.set('#ffd98a'); } else if (o.isInstancedMesh && o.material.emissive) { o.material.color.set('#55689a'); o.material.emissive.set('#16224a'); } }); const st = particles({ n: 400, box: [60, 20, 60], center: [0, 18, 0], color: '#ffffff', size: 0.08, mode: 'float', speed: 0.05, opacity: 0.9 }); sp.scene.add(st); }
       party.fw.on = true; },
     skipIntro() { tween = null; cam.pos.copy(OVER.pos); cam.tgt.copy(OVER.tgt); mode = 'shop'; },
-    get mode() { return mode; }
+    get mode() { return mode; },
+    get quality() { return { tier, pr: PR, bloom: !!composer }; }
   };
+  window.__q = () => api.quality;
+  return api;
 }
 export function webglOK() { try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; } }
