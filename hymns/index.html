@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>The Hymn Book · The Living Library</title>
-<meta name="description" content="3,270 hymns in six hymn books, with words, music and a pipe organ that plays every part. Part of The Living Library by Engr. (Dr.) Joseph Yusuf ONNI.">
+<meta name="description" content="2,783 hymns in five hymn books, with words, music and a pipe organ that plays every part. Part of The Living Library by Engr. (Dr.) Joseph Yusuf ONNI.">
 <meta property="og:title" content="The Hymn Book · The Living Library">
-<meta property="og:description" content="3,270 hymns in six hymn books, with a pipe organ that plays along as you sing.">
+<meta property="og:description" content="2,783 hymns in five hymn books, with a pipe organ that plays along as you sing.">
 <meta property="og:image" content="https://onnijoseph.github.io/hymns/share.jpg">
 <meta property="og:url" content="https://onnijoseph.github.io/hymns/">
 <meta name="twitter:card" content="summary_large_image">
@@ -107,11 +107,10 @@ $('#thBtn').textContent = st.theme === 'dark' ? '☀️' : '🌙';
 $('#fsBtn').onclick = () => { const F = [17, 18, 20, 22, 25, 28]; st.fs = F[(F.indexOf(st.fs) + 1) % F.length]; document.documentElement.style.setProperty('--fs', st.fs + 'px'); save(); toast('Text size ' + st.fs); };
 /* ---------- the hymn books ---------- */
 const COLLS = [
+  { id: 'cel', name: 'Celestial Church of Christ Hymns', e: '✝️', bg: 'linear-gradient(140deg,#2a5a9a,#0d1d33)', desc: 'Iwe Orin Ijo Mimo Kristi Lati Orun. Every hymn in Yorùbá and English, numbered as in the church hymn book, with one tap to switch language.', src: "The church hymn book (English and Yoruba), compiled by Prophet Dele Bareck, with further hymns from the CCC Hymn Book app by Realdbeat and from CCC Lessons (ccclessons.com). Shared for members' use with the permission of the Shepherd-in-Charge, CCC City of Covenant", bi: 1 },
   { id: 'classic', name: 'Classic Hymns of the Church', e: '⛪', bg: 'linear-gradient(140deg,#4a2f8f,#1b1430)', desc: 'The hymns the church has sung for generations, each with full four-part harmony and sheet music.', src: 'Open Hymnal Project' },
   { id: 'ages', name: 'Hymns of the Ages', e: '🕯️', bg: 'linear-gradient(140deg,#7a4a12,#2a1606)', desc: 'Ancient and historic hymns of the church, from the early centuries to the great English hymn writers, with their traditional tunes.', src: 'Musicam Ecclesiae, engraved for church use' },
   { id: 'eog', name: 'Echoes of Grace', e: '🕊️', bg: 'linear-gradient(140deg,#1d5a6b,#0c1f26)', desc: 'Gospel hymns, hymns of worship and hymns for children, each with its own tune in four parts.', src: 'Echoes of Grace, typeset for free use by Darren Kulp' },
-  { id: 'cccy', name: 'Iwe Orin Ijo Mimo Kristi Lati Orun', e: '🤍', bg: 'linear-gradient(140deg,#2a5a9a,#0d1d33)', desc: 'Orin Ijo Mimo Kristi Lati Orun ni ede Yoruba, pelu nomba kan naa bi iwe orin ijo.', src: "The church hymn book (English and Yoruba), compiled by Prophet Dele Bareck, with further hymns from the CCC Hymn Book app by Realdbeat and from CCC Lessons (ccclessons.com). Shared for members' use with the permission of the Shepherd-in-Charge, CCC City of Covenant" },
-  { id: 'ccce', name: 'Celestial Church of Christ Hymns', e: '🕊️', bg: 'linear-gradient(140deg,#3a6fb0,#101e38)', desc: 'The hymns of the Celestial Church of Christ in English, numbered as in the church hymn book.', src: "The church hymn book (English and Yoruba), compiled by Prophet Dele Bareck, with further hymns from the CCC Hymn Book app by Realdbeat and from CCC Lessons (ccclessons.com). Shared for members' use with the permission of the Shepherd-in-Charge, CCC City of Covenant" },
   { id: 'sss', name: 'Sacred Songs and Solos', e: '📖', bg: 'linear-gradient(140deg,#7a1e2b,#260a0f)', desc: 'The 1,200 hymns compiled by Ira D. Sankey, loved in churches across Africa and the world. Hymns that share a tune with another book here can be played too.', src: 'Sacred Songs and Solos, Twelve Hundred Pieces (Ira D. Sankey)' }
 ];
 const CC = id => COLLS.find(c => c.id === id);
@@ -119,14 +118,22 @@ const IDX = {}; const idx = c => IDX[c] || (IDX[c] = fetch(`data/${c}/index.json
 const cache = {}; const load = (c, n) => cache[c + n] || (cache[c + n] = fetch(`data/${c}/${n}.json`).then(r => { if (!r.ok) throw 0; return r.json(); }));
 let RECS = null; const recs = () => RECS || (RECS = fetch('data/ccc-rec.json').then(r => r.json()));
 let filt = { q: '', g: 'All' };
-function route() { stopTune(); pass = 0; const h = location.hash.slice(1), m = h.match(/^(\w+)-(\d+)$/);
+const EN = () => st.ccl === 'English';
+const celRow = h => EN() && h.te ? { n: h.n, t: h.te, f: h.fe, g: h.ge, cat: h.ge, v: h.v } : { n: h.n, t: h.t || h.te, f: h.f || h.fe, g: h.g || h.ge, cat: h.g || h.ge, v: h.v };
+const celView = h => { const want = EN() ? 'en' : 'yo', x = h[want] || h.yo || h.en; return { n: h.n, t: x.t, f: x.f, cat: x.cat, st: x.st, a: '', c: '', tune: '', lang: h[want] ? want : (h.yo ? 'yo' : 'en'), has: { yo: !!h.yo, en: !!h.en } }; };
+const langBar = (has) => `<div class="lang ra-skip" id="hl" role="group" aria-label="Language"><button data-l="Yoruba" aria-pressed="${!EN()}" ${has && !has.yo ? 'disabled' : ''}>Yorùbá</button><button data-l="English" aria-pressed="${EN()}" ${has && !has.en ? 'disabled' : ''}>English</button></div>`;
+const bindLang = () => { const el = $('#hl'); if (el) el.onclick = e => { const b = e.target.closest('[data-l]'); if (!b || b.disabled) return; st.ccl = b.dataset.l; save(); route(); }; };
+function route() { stopTune(); pass = 0; let h = location.hash.slice(1);
+  const old = h.match(/^ccc(y|e)(?:-(\d+))?$/); if (old) { st.ccl = old[1] === 'e' ? 'English' : 'Yoruba'; save(); location.replace('#cel' + (old[2] ? '-' + old[2] : '')); return; }
+  const m = h.match(/^(\w+)-(\d+)$/);
   if (m && CC(m[1])) return hymn(m[1], +m[2]); if (CC(h)) return coll(h); if (h === 'ccc') return ccc(); return home(); }
-const row = (c, h) => `<a href="#${c}-${h.n}"><span class="n">${h.n}</span><span style="flex:1"><b>${esc(h.t)}${h.mus ? '<i class="mus" title="Plays with music">🎵</i>' : ''}</b><span>${esc(h.f !== h.t ? h.f : (h.a || h.cat || ''))}</span></span></a>`;
+const row = (c, h) => { if (c === 'cel') h = celRow(h); return row0(c, h); };
+const row0 = (c, h) => `<a href="#${c}-${h.n}"><span class="n">${h.n}</span><span style="flex:1"><b>${esc(h.t)}${h.mus ? '<i class="mus" title="Plays with music">🎵</i>' : ''}</b><span>${esc(h.f !== h.t ? h.f : (h.a || h.cat || ''))}</span></span></a>`;
 async function home() {
   const counts = await Promise.all(COLLS.map(c => idx(c.id).then(l => l.length).catch(() => 0)));
   const total = counts.reduce((a, b) => a + b, 0), day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
   const pool = []; for (const c of ['classic', 'ages', 'eog']) (await idx(c)).forEach(h => pool.push([c, h])); const today = pool[(day * 37) % pool.length];
-  const rec = []; for (const k of st.recent.slice(0, 5)) { const [c, n] = k.split('-'); if (!CC(c)) continue; const h = (await idx(c)).find(x => x.n === +n); if (h) rec.push(row(c, h).replace('<span class="n">', `<span class="n" title="${esc(CC(c).name)}">${CC(c).e} `)); }
+  const rec = []; st.recent = [...new Set(st.recent.map(k => k.replace(/^ccc[ye]-/, 'cel-')))]; for (const k of st.recent.slice(0, 5)) { const [c, n] = k.split('-'); if (!CC(c)) continue; const h = (await idx(c)).find(x => x.n === +n); if (h) rec.push(row(c, h).replace('<span class="n">', `<span class="n" title="${esc(CC(c).name)}">${CC(c).e} `)); }
   $('#main').innerHTML = `<section class="hero"><div class="k">🎶 The Living Library</div><h1>The Hymn Book</h1><p>${total.toLocaleString()} hymns in ${COLLS.length} hymn books. Read the words, see the music, and let the pipe organ play every part while the words light up as you sing.</p>
     <div class="row"><a class="btn main" href="#${today[0]}-${today[1].n}">🎵 Hymn for today: ${esc(today[1].t)}</a></div></section>
     <form class="search" id="sf"><input id="q" type="search" placeholder="Search every hymn book: title, first line, writer, tune" autocomplete="off"></form>
@@ -134,37 +141,36 @@ async function home() {
     <div class="shelf">${COLLS.map((c, i) => `<a class="hb" href="#${c.id}" style="background:${c.bg}"><span class="e">${c.e}</span><b>${esc(c.name)}</b><span>${esc(c.desc)}</span><small>${counts[i].toLocaleString()} hymns</small></a>`).join('')}
       <a class="hb" href="#ccc" style="background:linear-gradient(140deg,#e8eef9,#9fb4dc);color:#14213d"><span class="e">🔢</span><b>Celestial hymn by number</b><span>Type a hymn number and open it in Yorùbá or English.</span><small style="color:#3b2a6b">Yoruba · English</small></a></div>
     ${rec.length ? `<div class="card"><h2>🕘 Sung recently</h2><div class="list">${rec.join('')}</div></div>` : ''}
-    <div class="card"><h2>📚 About these hymn books</h2><p class="note">${COLLS.map(c => `<b>${esc(c.name)}:</b> ${esc(c.src)}.`).join(' ')} Every hymn with words printed here is in the public domain, and the music is played live in your browser.</p></div>`;
+    <div class="card"><h2>📚 About these hymn books</h2><p class="note">${COLLS.map(c => `<b>${esc(c.name)}:</b> ${esc(c.src)}.`).join(' ')} The hymns of the other books are in the public domain, the Celestial hymns are shared with the church's permission, and the music is played live in your browser.</p></div>`;
   let all = null;
   $('#q').oninput = async e => { const q = e.target.value.toLowerCase().trim(); if (q.length < 2) { $('#list').innerHTML = ''; return; }
-    if (!all) { all = []; for (const c of COLLS) (await idx(c.id)).forEach(h => all.push([c.id, h, [h.t, h.f, h.a, h.c, h.tune, h.cat].join(' ').toLowerCase()])); }
+    if (!all) { all = []; for (const c of COLLS) (await idx(c.id)).forEach(h => all.push([c.id, h, [h.t, h.f, h.a, h.c, h.tune, h.cat, h.g, h.te, h.fe, h.ge].join(' ').toLowerCase()])); }
     const r = all.filter(x => x[2].includes(q)).slice(0, 60);
     $('#list').innerHTML = r.length ? r.map(([c, h]) => row(c, h).replace('<span class="n">', `<span class="n" title="${esc(CC(c).name)}">${CC(c).e} `)).join('') : '<p class="note" style="padding:16px 0">No hymns found. Try another word.</p>'; };
   $('#sf').onsubmit = e => e.preventDefault(); scrollTo(0, 0);
 }
 async function coll(c) {
-  const C = CC(c), list = await idx(c); const groups = ['All'].concat([...new Set(list.map(h => h.g).filter(Boolean))]);
+  const C = CC(c), list = C.bi ? (await idx(c)).map(h => Object.assign(celRow(h), { s: [h.t, h.f, h.te, h.fe].join(' ') })) : await idx(c); const groups = ['All'].concat([...new Set(list.map(h => h.g).filter(Boolean))]);
   if (!groups.includes(filt.g)) filt.g = 'All';
-  $('#main').innerHTML = `<div class="colhead"><span class="e">${C.e}</span><div><h1>${esc(C.name)}</h1><p>${list.length.toLocaleString()} hymns · ${esc(C.desc)}</p></div></div>
+  $('#main').innerHTML = `<div class="colhead"><span class="e">${C.e}</span><div><h1>${esc(C.name)}</h1><p>${list.length.toLocaleString()} hymns · ${esc(C.desc)}</p></div></div>${C.bi ? langBar() : ''}
     <form class="search" id="sf"><input id="q" type="search" placeholder="Search by number, title, first line, writer or tune" value="${esc(filt.q)}" autocomplete="off"></form>
     ${groups.length > 2 ? `<div class="chips" id="chips">${groups.map(g => `<button class="chip" data-g="${esc(g)}" aria-pressed="${filt.g === g}">${esc(g)}</button>`).join('')}</div>` : ''}
     <div class="list" id="list"></div><p class="note" style="margin-top:14px">Source: ${esc(C.src)}. 🎵 marks hymns that play with music.</p>`;
-  const paint = () => { const q = filt.q.toLowerCase().trim(); const r = list.filter(h => (filt.g === 'All' || h.g === filt.g) && (!q || String(h.n) === q || [h.t, h.f, h.a, h.c, h.tune, h.cat].join(' ').toLowerCase().includes(q)));
-    $('#list').innerHTML = r.length ? r.slice(0, 400).map(h => row(c, h)).join('') + (r.length > 400 ? `<p class="note" style="padding:12px 0">Showing 400 of ${r.length}. Search to narrow the list.</p>` : '') : '<p class="note" style="padding:16px 0">No hymns found. Try another word.</p>'; };
+  const paint = () => { const q = filt.q.toLowerCase().trim(); const r = list.filter(h => (filt.g === 'All' || h.g === filt.g) && (!q || String(h.n) === q || [h.t, h.f, h.a, h.c, h.tune, h.cat, h.s].join(' ').toLowerCase().includes(q)));
+    $('#list').innerHTML = r.length ? r.slice(0, 600).map(h => row0(c, h)).join('') + (r.length > 400 ? `<p class="note" style="padding:12px 0">Showing 400 of ${r.length}. Search to narrow the list.</p>` : '') : '<p class="note" style="padding:16px 0">No hymns found. Try another word.</p>'; };
   $('#q').oninput = e => { filt.q = e.target.value; paint(); }; $('#sf').onsubmit = e => { e.preventDefault(); const q = filt.q.trim(); if (/^\d+$/.test(q) && list.find(h => h.n === +q)) location.hash = c + '-' + q; };
   const ch = $('#chips'); if (ch) ch.onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; filt.g = b.dataset.g; ch.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', String(x === b))); paint(); };
-  paint(); scrollTo(0, 0);
+  paint(); bindLang(); scrollTo(0, 0);
 }
 function ccc() {
   $('#main').innerHTML = `<div class="colhead"><span class="e">✝️</span><div><h1>Celestial Church of Christ Hymns</h1><p>Iwe Orin Ijo Mimo ti Kristi lati Orun wa</p></div></div>
-    <div class="card"><h2>📖 Read the hymn book</h2><p class="note"><a href="#cccy">🤍 Iwe Orin, Yorùbá (555 hymns)</a> · <a href="#ccce">🕊️ Celestial Church of Christ Hymns, English (487 hymns)</a></p></div>
+    <div class="card"><h2>📖 Read the hymn book</h2><p class="note"><a href="#cel">✝️ Browse all the Celestial hymns</a> in Yorùbá or English.</p></div>
     <div class="card"><h2>🔢 Open a hymn by number</h2><p class="note">Type the hymn number and choose the language, and the hymn opens right here. The hymn book is numbered up to 978, with some numbers unused.</p>
       <div class="lang" id="lang" style="margin-top:10px"><button data-l="Yoruba" aria-pressed="${st.ccl === 'Yoruba'}">Yorùbá</button><button data-l="English" aria-pressed="${st.ccl === 'English'}">English</button></div>
-      <form class="pad" id="pad"><input id="num" type="number" inputmode="numeric" min="1" max="999" placeholder="No." required><button class="btn" type="submit">Open hymn ↗</button></form>
-      <div class="chips" style="margin-top:8px">${[1, 2, 3, 5, 10, 50, 100, 539].map(n => `<button class="chip" data-n="${n}">${n}</button>`).join('')}</div></div>
-    <div class="card"><h2>🙏🏾 The full hymn book, coming to this library</h2><p class="note">The Celestial hymns belong to the Celestial Church of Christ. The complete hymn book, in Yoruba and English with its tunes, will be added here with the church's blessing.</p></div>`;
-  const open = async n => { if (!(n > 0)) return toast('Type a hymn number'); const c = st.ccl === 'English' ? 'ccce' : 'cccy';
-    const here = (await idx(c)).some(h => h.n === n); if (here) { location.hash = c + '-' + n; return; }
+      <form class="pad" id="pad"><input id="num" type="number" inputmode="numeric" min="1" max="999" placeholder="No." required><button class="btn" type="submit">Open hymn</button></form>
+      <div class="chips" style="margin-top:8px">${[1, 2, 3, 5, 10, 50, 100, 539].map(n => `<button class="chip" data-n="${n}">${n}</button>`).join('')}</div></div>`;
+  const open = async n => { if (!(n > 0)) return toast('Type a hymn number');
+    const here = (await idx('cel')).some(h => h.n === n); if (here) { location.hash = 'cel-' + n; return; }
     toast('There is no hymn ' + n + ' in the Celestial hymn book. The book is numbered up to 978 with some numbers unused.'); };
   $('#lang').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; st.ccl = b.dataset.l; save(); $('#lang').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); };
   $('#pad').onsubmit = e => { e.preventDefault(); open(+$('#num').value); };
@@ -175,7 +181,7 @@ function ccc() {
 let H = null;
 async function hymn(c, n) {
   $('#main').innerHTML = '<div class="ld">🎶 Opening…</div>';
-  let h, list; try { [h, list] = await Promise.all([load(c, n), idx(c)]); } catch (e) { $('#main').innerHTML = '<div class="ld">This hymn could not be loaded. Please check your connection and try again.</div>'; return; }
+  let h, list; try { [h, list] = await Promise.all([load(c, n), idx(c)]); if (CC(c).bi) { h = celView(h); list = list.map(celRow); } } catch (e) { $('#main').innerHTML = '<div class="ld">This hymn could not be loaded. Please check your connection and try again.</div>'; return; }
   const k = c + '-' + n; st.recent = [k].concat(st.recent.filter(x => x !== k)).slice(0, 10); save();
   const C = CC(c), i = list.findIndex(x => x.n === n), prev = list[i - 1], next = list[i + 1];
   let tune = h, tuneFrom = null;
@@ -185,20 +191,20 @@ async function hymn(c, n) {
   const ref = h.ref || [];
   const stz = h.st.map((s, si) => `<div class="stz" data-s="${si}"><span class="sn ra-skip">${si + 1}</span>${s.map((l, li) => `<p>${words(l, si, li)}</p>`).join('')}</div>${ref.length ? `<div class="stz ref" data-r="${si}"><span class="sn ra-skip">REFRAIN</span>${ref.map((l, li) => `<p>${words(l, 'r' + si, li)}</p>`).join('')}</div>` : ''}`).join('');
   const by = [h.a ? 'Words: ' + esc(h.a) : '', h.c ? 'Music: ' + esc(h.c) : '', h.tune ? 'Tune: ' + esc(h.tune) : ''].filter(Boolean).join(' · ');
-  $('#main').innerHTML = `<div class="hhead"><div class="k ra-skip"><a href="#${c}" style="text-decoration:none">${C.e} ${esc(C.name)}</a> · Hymn ${n}${h.cat ? ' · ' + esc(h.cat) : ''}</div><h1>${esc(h.t)}</h1>${by ? `<div class="by ra-skip">${by}</div>` : ''}</div>
+  $('#main').innerHTML = `<div class="hhead"><div class="k ra-skip"><a href="#${c}" style="text-decoration:none">${C.e} ${esc(C.name)}</a> · Hymn ${n}${h.cat ? ' · ' + esc(h.cat) : ''}</div><h1>${esc(h.t)}</h1>${by ? `<div class="by ra-skip">${by}</div>` : ''}${h.has ? langBar(h.has) : ''}${h.has && !h.has[EN() ? 'en' : 'yo'] ? `<p class="note ra-skip">This hymn is not yet in ${EN() ? 'English' : 'Yorùbá'}, so it is shown in ${EN() ? 'Yorùbá' : 'English'}.</p>` : ''}</div>
     ${playable ? `<div class="player ra-skip" id="player"><div class="prow"><button class="pb main" id="play">▶ Play</button><button class="pb" id="stopB" aria-label="Stop">⏹</button>
       <select id="inst" aria-label="Instrument"><option value="organ">⛪ Pipe organ</option><option value="piano">🎹 Piano</option><option value="strings">🎻 Strings</option><option value="brass">🎺 Brass</option><option value="choir">👥 Choir</option><option value="harp">🪕 Harp</option></select>
       <button class="pb" id="parts" aria-pressed="${st.parts === 'melody'}" title="Play only the melody, or all four parts">${st.parts === 'melody' ? '🎵 Melody' : '🎼 4 parts'}</button>
       ${tune.abc ? '<button class="pb" id="scoreB" aria-pressed="false">🎼 Music</button>' : ''}</div>
       <div class="prow"><label class="pinfo" style="margin:0;display:flex;align-items:center;gap:6px">🐢<input id="tempo" type="range" min="0.6" max="1.4" step="0.05" value="${st.tempo}">🐇</label><span class="pinfo" id="pinfo">${h.st.length} stanza${h.st.length > 1 ? 's' : ''}${tuneFrom ? ' · tune from ' + esc(CC(tuneFrom.c).name) : ''}</span></div>
-      <div class="pprog"><i id="prog"></i></div></div>` : `<div class="wo ra-skip">📖 Words only. This hymn's tune is not in the library yet, so the words are shown for reading and singing.</div>`}
+      <div class="pprog"><i id="prog"></i></div></div>` : `<div class="wo ra-skip">${h.has ? '📖 Words for reading and singing.' : "📖 Words only. This hymn's tune is not in the library yet, so the words are shown for reading and singing."}</div>`}
     <div id="rec" class="ra-skip"></div>
     <div class="score" id="score"></div>
     <div class="hymn-text" id="text">${stz}</div>
     <div class="card"><h2>📖 About this hymn</h2><div class="meta"><b>Hymn book</b><span>${esc(C.name)}, number ${n}</span>${h.a ? `<b>Words</b><span>${esc(h.a)}</span>` : ''}${h.tr ? `<b>Translated by</b><span>${esc(h.tr)}</span>` : ''}${h.c ? `<b>Music</b><span>${esc(h.c)}</span>` : ''}${h.tune ? `<b>Tune</b><span>${esc(h.tune)}${h.m ? ' (' + esc(h.m) + ')' : ''}</span>` : ''}${tuneFrom ? `<b>Tune played</b><span><a href="#${tuneFrom.c}-${tuneFrom.n}">${esc(tuneFrom.t)}</a>, ${esc(CC(tuneFrom.c).name)}</span>` : ''}${h.scr ? `<b>Scripture</b><span>${esc(h.scr)}</span>` : ''}${h.top ? `<b>Themes</b><span>${esc(h.top)}</span>` : ''}${h.src ? `<b>Source</b><span>${esc(h.src)}</span>` : ''}${(h.cr || []).length ? `<b>Credits</b><span>${h.cr.map(esc).join('<br>')}</span>` : ''}</div></div>
     <nav class="pager">${prev ? `<a href="#${c}-${prev.n}">← ${esc(prev.t)}</a>` : ''}${next ? `<a href="#${c}-${next.n}">${esc(next.t)} →</a>` : ''}</nav>`;
-  scrollTo(0, 0); H = null;
-  if (c === 'cccy' || c === 'ccce') recs().then(R => { const L = (R[n] || []).slice().sort((x, y) => (y.l === (c === 'ccce' ? 'English' : 'Yoruba')) - (x.l === (c === 'ccce' ? 'English' : 'Yoruba'))); const el = $('#rec'); if (!L.length || !el) return; const wo = $('.wo'); if (wo) wo.textContent = '🎧 You can hear this hymn sung by church choirs and singers below.';
+  scrollTo(0, 0); H = null; bindLang();
+  if (c === 'cel') recs().then(R => { const L = (R[n] || []).slice().sort((x, y) => (y.l === st.ccl) - (x.l === st.ccl)); const el = $('#rec'); if (!L.length || !el) return; const wo = $('.wo'); if (wo) wo.textContent = '🎧 You can hear this hymn sung by church choirs and singers below.';
     el.innerHTML = `<div class="card recs"><h2>🎧 Hear it sung</h2><p class="note">Recorded by church choirs and singers. Streams from the singers' own online storage.</p>${L.map(r => `<div class="rec"><b>${esc(r.by)}</b><audio controls preload="none" src="${esc(r.u)}"></audio></div>`).join('')}</div>`;
     el.querySelectorAll('audio').forEach(a => { a.addEventListener('play', () => el.querySelectorAll('audio').forEach(o => o !== a && o.pause())); a.addEventListener('error', () => { a.outerHTML = '<span class="note">This recording is not available right now.</span>'; }); }); }).catch(() => {});
   if (!playable) return;
