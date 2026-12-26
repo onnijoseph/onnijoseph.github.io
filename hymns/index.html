@@ -70,6 +70,7 @@ body.playing .glow{opacity:1;animation:breathe 4s ease-in-out infinite}@keyframe
 .hb .e{font-size:30px}.hb b{font:800 19px/1.15 var(--display)}.hb span{font-size:13px;opacity:.85}.hb small{margin-top:auto;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#f3dc9a}
 .colhead{display:flex;gap:14px;align-items:center;margin:6px 0 4px}.colhead .e{font-size:40px}.colhead h1{font:800 clamp(26px,6vw,36px)/1.1 var(--display);margin:0}.colhead p{margin:2px 0 0;color:var(--muted);font-size:14px}
 .list .mus{font-style:normal;font-size:12px;margin-left:6px;opacity:.75}
+.recs .rec{margin:10px 0}.recs .rec b{display:block;font-size:14px;margin-bottom:6px}.recs audio{width:100%;height:40px}
 .wo{margin:14px 0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--gold) 12%,transparent);font-size:14px}
 .pad{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.pad input{flex:1;min-width:140px;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;font:800 22px var(--sans)}
 .pad .btn{background:var(--plum);color:var(--bg);border-color:var(--plum);min-height:52px}
@@ -116,6 +117,7 @@ const COLLS = [
 const CC = id => COLLS.find(c => c.id === id);
 const IDX = {}; const idx = c => IDX[c] || (IDX[c] = fetch(`data/${c}/index.json`).then(r => r.json()));
 const cache = {}; const load = (c, n) => cache[c + n] || (cache[c + n] = fetch(`data/${c}/${n}.json`).then(r => { if (!r.ok) throw 0; return r.json(); }));
+let RECS = null; const recs = () => RECS || (RECS = fetch('data/ccc-rec.json').then(r => r.json()));
 const CCC_URL = (n, l) => `https://www.ccchymns.sogapps.com/hymnBook/hymn/${n}/${l}`;
 let filt = { q: '', g: 'All' };
 function route() { stopTune(); pass = 0; const h = location.hash.slice(1), m = h.match(/^(\w+)-(\d+)$/);
@@ -191,11 +193,16 @@ async function hymn(c, n) {
       ${tune.abc ? '<button class="pb" id="scoreB" aria-pressed="false">🎼 Music</button>' : ''}</div>
       <div class="prow"><label class="pinfo" style="margin:0;display:flex;align-items:center;gap:6px">🐢<input id="tempo" type="range" min="0.6" max="1.4" step="0.05" value="${st.tempo}">🐇</label><span class="pinfo" id="pinfo">${h.st.length} stanza${h.st.length > 1 ? 's' : ''}${tuneFrom ? ' · tune from ' + esc(CC(tuneFrom.c).name) : ''}</span></div>
       <div class="pprog"><i id="prog"></i></div></div>` : `<div class="wo ra-skip">📖 Words only. This hymn's tune is not in the library yet, so the words are shown for reading and singing.</div>`}
+    <div id="rec" class="ra-skip"></div>
     <div class="score" id="score"></div>
     <div class="hymn-text" id="text">${stz}</div>
     <div class="card"><h2>📖 About this hymn</h2><div class="meta"><b>Hymn book</b><span>${esc(C.name)}, number ${n}</span>${h.a ? `<b>Words</b><span>${esc(h.a)}</span>` : ''}${h.tr ? `<b>Translated by</b><span>${esc(h.tr)}</span>` : ''}${h.c ? `<b>Music</b><span>${esc(h.c)}</span>` : ''}${h.tune ? `<b>Tune</b><span>${esc(h.tune)}${h.m ? ' (' + esc(h.m) + ')' : ''}</span>` : ''}${tuneFrom ? `<b>Tune played</b><span><a href="#${tuneFrom.c}-${tuneFrom.n}">${esc(tuneFrom.t)}</a>, ${esc(CC(tuneFrom.c).name)}</span>` : ''}${h.scr ? `<b>Scripture</b><span>${esc(h.scr)}</span>` : ''}${h.top ? `<b>Themes</b><span>${esc(h.top)}</span>` : ''}${h.src ? `<b>Source</b><span>${esc(h.src)}</span>` : ''}${(h.cr || []).length ? `<b>Credits</b><span>${h.cr.map(esc).join('<br>')}</span>` : ''}</div></div>
     <nav class="pager">${prev ? `<a href="#${c}-${prev.n}">← ${esc(prev.t)}</a>` : ''}${next ? `<a href="#${c}-${next.n}">${esc(next.t)} →</a>` : ''}</nav>`;
-  scrollTo(0, 0); H = null; if (!playable) return;
+  scrollTo(0, 0); H = null;
+  if (c === 'cccy' || c === 'ccce') recs().then(R => { const L = (R[n] || []).slice().sort((x, y) => (y.l === (c === 'ccce' ? 'English' : 'Yoruba')) - (x.l === (c === 'ccce' ? 'English' : 'Yoruba'))); const el = $('#rec'); if (!L.length || !el) return; const wo = $('.wo'); if (wo) wo.textContent = '🎧 You can hear this hymn sung by church choirs and singers below.';
+    el.innerHTML = `<div class="card recs"><h2>🎧 Hear it sung</h2><p class="note">Recorded by church choirs and singers. Streams from the singers' own online storage.</p>${L.map(r => `<div class="rec"><b>${esc(r.by)}</b><audio controls preload="none" src="${esc(r.u)}"></audio></div>`).join('')}</div>`;
+    el.querySelectorAll('audio').forEach(a => { a.addEventListener('play', () => el.querySelectorAll('audio').forEach(o => o !== a && o.pause())); a.addEventListener('error', () => { a.outerHTML = '<span class="note">This recording is not available right now.</span>'; }); }); }).catch(() => {});
+  if (!playable) return;
   $('#inst').value = st.inst;
   H = prepare(h, tune, !!tuneFrom);
   $('#play').onclick = () => playing ? pauseTune() : playTune(pass);
