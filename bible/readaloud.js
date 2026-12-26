@@ -33,10 +33,11 @@
     scenario:   { e: '🎯', n: 'Scenario',     c: '#ff6b8a', rate: 1.02, pitch: 1 },
     figure:     { e: '📐', n: 'Diagram',      c: '#cfe2ff', rate: 1, pitch: 1 },
     verdict:    { e: '🏁', n: 'Outcome',      c: '#ffe08a', rate: 0.97, pitch: 1 },
-    bible:      { e: '📜', n: 'Holy Bible',   c: '#ffd27a', rate: 0.93, pitch: 0.97 }
+    bible:      { e: '📜', n: 'Holy Bible',   c: '#ffd27a', rate: 0.93, pitch: 0.97 },
+    hymn:       { e: '🎶', n: 'Hymn',         c: '#c9b6ff', rate: 0.92, pitch: 0.98 }
   };
   const RULES = [
-    ['bible', '.bible-text'], ['scenario', '.scn-opt'], ['verdict', '.scn-out'], ['reflection', '.scn-you'], ['act', '.scn-week'], ['scenario', '.scn'],
+    ['bible', '.bible-text'], ['hymn', '.hymn-text'], ['scenario', '.scn-opt'], ['verdict', '.scn-out'], ['reflection', '.scn-you'], ['act', '.scn-week'], ['scenario', '.scn'],
     ['scripture', '.verse, blockquote, .epi, .ref, .refs, .story > .box, .pkey'],
     ['prayer', '.ppw, .prayer, .box.prayer'], ['testimony', '.circlebox'], ['vision', '.vision'],
     ['reflection', '.think, .box.reflection, .box.questions, .qz'], ['act', '.chk, .box.takeaways'],
@@ -54,7 +55,7 @@
   const SKIP = 'nav,#nav,#topbar,.pager,.donebar,.toolbar,.chips,.pmark,.big,.psn,.scn-who,.scn-all,.scn-again,.scn-tag,textarea,.hint,svg,#gate,.ra-ui,figure.dia,figure.viz,.legend,.field,.stats,.strip,.plist,.parts,.symrow,select,.ctas,.muted,.ra-skip,.lines,.box.questions>p';
 
   /* ---------------- sound: made live with the Web Audio API ---------------- */
-  const ROOT = { ccc: 62, kp: 58, si: 67, bw: 63, sw: 65, inc: 57, bible: 60 }[BOOK] || 60;
+  const ROOT = { ccc: 62, kp: 58, si: 67, bw: 63, sw: 65, inc: 57, bible: 60, hymns: 62 }[BOOK] || 60;
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
   let ac = null, master = null, wet = null, bed = null;
   function audio() {
@@ -110,7 +111,8 @@
     scenario:   { n: [0, 1, 7], w: 'sine', cut: 0, g: 0.014, o: -24, extra: 'heart' },
     figure:     { n: [0, 7, 14], w: 'sine', cut: 0, g: 0.014, o: 0 },
     verdict:    { n: [0, 4, 7, 12], w: 'sine', cut: 0, g: 0.016, o: 0 },
-    bible:      { n: [0, 7, 12, 16, 19], w: 'triangle', cut: 1600, g: 0.014, o: -12, trem: 0.07 }
+    bible:      { n: [0, 7, 12, 16, 19], w: 'triangle', cut: 1600, g: 0.014, o: -12, trem: 0.07 },
+    hymn:       { n: [0, 4, 7, 12], w: 'sawtooth', cut: 900, g: 0.01, o: -12 }
   };
   function setBed(cat) {
     if (!ac) return; const key = pref.fx ? cat : 'off'; if (bed && bed.key === key) return;
@@ -138,6 +140,7 @@
     switch (cat) {
       case 'title': noise({ d: 0.7, g: 0.08, f1: 300, f2: 4000 }); [0, 7, 12, 19].forEach((s, i) => ping(ROOT + 12 + s, 0.15 + i * 0.09, 0.06)); if (BOOK === 'kp') { tone(hz(ROOT - 24), { d: 0.8, g: 0.18, rv: 0.5 }); } return 0.75;
       case 'scripture': bell(ROOT + 12, 0, 0.14); return 0.7;
+      case 'hymn': chord([ROOT - 12, ROOT - 5, ROOT, ROOT + 4], { d: 2.4, type: 'sawtooth', g: 0.028, a: 0.3, cut: 1100, rv: 0.9 }); return 1;
       case 'bible': bell(ROOT, 0, 0.12, 5); noise({ d: 0.9, g: 0.05, f1: 300, f2: 4000 }); return 0.9;
       case 'vision': noise({ d: 1.4, g: 0.05, f1: 200, f2: 1800, q: 0.7 }); [0, 7, 14].forEach((s, i) => ping(ROOT + 12 + s, i * 0.25, 0.05)); return 0.9;
       case 'testimony': [0, 4, 7].forEach((s, i) => pluck(ROOT + s, i * 0.12, 0.08)); return 0.55;
@@ -193,7 +196,7 @@
     if (auSrcNode || !ac || ac.state !== 'running') return;
     try { auSrcNode = ac.createMediaElementSource(AU); auDry = ac.createGain(); auWet = ac.createGain(); auWet.gain.value = 0; auSrcNode.connect(auDry); auDry.connect(ac.destination); auSrcNode.connect(auWet); auWet.connect(wet); } catch (e) { auSrcNode = null; }
   }
-  const HALL = { bible: 0.3, scripture: 0.55, vision: 0.45, prayer: 0.35, title: 0.25, testimony: 0.15 };
+  const HALL = { hymn: 0.35, bible: 0.3, scripture: 0.55, vision: 0.45, prayer: 0.35, title: 0.25, testimony: 0.15 };
   function playClip(text, cat, onWord, onEnd, onMiss, myRun) {
     if (!CAN_CLIP || !pref.author) return onMiss();
     authorBook.then(() => probe(text)).then(ok => {

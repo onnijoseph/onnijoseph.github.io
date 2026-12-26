@@ -73,7 +73,7 @@ const vkey = b => b.id === 'ccc' && isOpen(b) ? 'ccc_open' : b.id;
 function paintDock() {
   $('#chips').innerHTML = BOOKS.map((b, i) => `<button class="chip glass" data-i="${i}" style="--c:${b.cover[1]}"><i>${b.emoji}</i><span>${esc(b.short)}<small>${isOpen(b) ? (doneOf(b) ? doneOf(b) + ' / ' + b.chapters + ' read' : 'Open now') : 'Opens 31 Dec'}</small></span></button>`).join('');
   $('#labels').innerHTML = BOOKS.map((b, i) => `<button class="lbl" data-i="${i}" tabindex="-1"><b>${esc(b.short)}</b><span>${isOpen(b) ? (posOf(b) ? 'Continue' : 'Open now') : 'Opens 31 Dec'}</span></button>`).join('')
-    + `<button class="lbl st" data-st="study" tabindex="-1"><b>🖋️ The author's study</b></button><button class="lbl st" data-st="soon" tabindex="-1"><b>🔮 Coming soon</b></button><button class="lbl st" data-st="bible" tabindex="-1"><b>📜 The Holy Bible</b></button>`;
+    + `<button class="lbl st" data-st="study" tabindex="-1"><b>🖋️ The author's study</b></button><button class="lbl st" data-st="soon" tabindex="-1"><b>🔮 Coming soon</b></button><button class="lbl st" data-st="bible" tabindex="-1"><b>📜 The Holy Bible</b></button><button class="lbl st" data-st="hymns" tabindex="-1"><b>🎶 The Hymn Book</b></button>`;
   const L = latest(), c = $('#cont');
   if (L) { c.classList.add('on'); c.href = enterUrl(L.b); c.querySelector('b').textContent = `${L.b.short}${L.p.l ? ' · ' + L.p.l : ''}`; } else c.classList.remove('on');
 }
@@ -148,6 +148,12 @@ function paintStation(name) {
       <div class="shelf">${VER.map(v => `<a href="bible/#home" data-ver="${v[0]}"><span style="font-size:20px">📖</span><b>${v[0]}</b><span>${esc(v[1])}</span></a>`).join('')}</div>${close}`;
     $('#panel').querySelectorAll('[data-ver]').forEach(a => a.onclick = e => { try { const o = JSON.parse(localStorage.getItem('onni-bible')) || {}; o.ver = a.dataset.ver; localStorage.setItem('onni-bible', JSON.stringify(o)); } catch (x) { } });
     const hb = $('#hear'); if (hb) hb.onclick = () => speak('bible', true);
+  } else if (name === 'hymns') {
+    let hr = []; try { hr = (JSON.parse(localStorage.getItem('onni-hymns')) || {}).recent || []; } catch (e) { }
+    $('#panel').innerHTML = `<div class="k">🎶 The Hymn Book</div><h1>The Hymn Book</h1><p class="sub">289 classic hymns with words, music and organ</p>
+      <p class="bl">Hymns the church has sung for generations. Read the words, see the sheet music, and let the pipe organ, piano, strings, brass, harp or choir play every part while the words light up as you sing along.</p>
+      <div class="acts"><a class="btn main" href="hymns/${hr.length ? '#classic-' + hr[0] : '#home'}">${hr.length ? '▶ Back to your last hymn' : '🎶 Open the Hymn Book'}</a></div>
+      <div class="shelf">${[['🙌', 'Praise and Worship'], ['✝️', 'Christ Our Saviour'], ['🕯️', 'Faith and Life'], ['📅', 'The Church Year'], ['🕊️', 'Heaven and Home']].map(g => `<a href="hymns/#home"><span style="font-size:20px">${g[0]}</span><b>${g[1]}</b><span>Hymns</span></a>`).join('')}</div>${close}`;
   } else {
     const on = data.progress && data.progress.notify;
     $('#panel').innerHTML = `<div class="k">🔮 Coming soon <button class="hear" id="hear">🎙️ Hear it</button></div><h1>More books are on their way</h1><p class="sub">The next titles appear on this shelf first.</p>

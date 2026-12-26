@@ -234,8 +234,31 @@ function buildShop(books, author) {
   const bp = particles({ n: 140, box: [1.4, 3, 1.4], center: [0, 2.2, 0], color: '#ffe3a0', size: 0.035, mode: 'rise', speed: 0.18 }); bib.add(bp); ticks.push(t => bp.userData.tick(t));
   ticks.push(t => { halo2.rotation.y = t * 0.6; halo2.position.y = cross.position.y = 2.05 + Math.sin(t * 0.9) * 0.05; beam.material.opacity = 0.08 + Math.sin(t * 0.7) * 0.02; bglow.material.opacity = 0.45 + Math.sin(t * 1.1) * 0.06; });
   bib.userData.station = 'bible';
+  // the hymn book on a pipe organ, back left, its pipes glowing as music rises
+  const org = new THREE.Group(); org.position.set(-6.3, 0, -4.7); org.rotation.y = 0.8; s.add(org);
+  const gold = new THREE.MeshStandardMaterial({ color: '#d8b25a', roughness: 0.28, metalness: 0.85, emissive: '#5a3c08', emissiveIntensity: 0.35 });
+  const cons = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.95, 0.75), woodM); cons.position.set(0, 0.48, 0.35); org.add(cons);
+  const keys = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.04, 0.26), new THREE.MeshStandardMaterial({ color: '#f6f0e2', roughness: 0.4 })); keys.position.set(0, 0.98, 0.58); org.add(keys);
+  const keys2 = keys.clone(); keys2.position.set(0, 1.06, 0.46); org.add(keys2);
+  const ostand = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 0.03), woodM); ostand.position.set(0, 1.3, 0.3); ostand.rotation.x = -0.25; org.add(ostand);
+  const hymnPage = canvasTex(256, 176, (g, w, h) => { g.fillStyle = '#f8eed8'; g.fillRect(0, 0, w, h); g.fillStyle = '#3b2a6b'; g.font = '700 18px Fraunces'; g.textAlign = 'center'; g.fillText('HYMNS', w / 2, 26);
+    g.strokeStyle = 'rgba(40,25,70,.6)'; g.lineWidth = 1; for (let k = 0; k < 3; k++) for (let i = 0; i < 5; i++) { const y = 44 + k * 44 + i * 5; g.beginPath(); g.moveTo(14, y); g.lineTo(w - 14, y); g.stroke(); }
+    g.fillStyle = 'rgba(40,25,70,.85)'; for (let k = 0; k < 3; k++) for (let x = 26; x < w - 20; x += 17) { const y = 44 + k * 44 + Math.floor(Math.random() * 6) * 2.5; g.beginPath(); g.ellipse(x, y, 4, 3, -0.4, 0, 7); g.fill(); g.fillRect(x + 3, y - 14, 1.2, 14); } });
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.38), new THREE.MeshStandardMaterial({ map: hymnPage, emissive: '#fff0c8', emissiveIntensity: 0.3, emissiveMap: hymnPage })); sheet.position.set(0, 1.3, 0.32); sheet.rotation.x = -0.25; org.add(sheet);
+  const oback = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.5, 0.5), woodM); oback.position.set(0, 1.18, -0.15); org.add(oback);
+  const pipes = [];
+  for (let i = -7; i <= 7; i++) { const hgt = 1.2 + (7 - Math.abs(i)) * 0.2 + (Math.abs(i) % 2) * 0.12, r = 0.055 - Math.abs(i) * 0.0018;
+    const pp = new THREE.Mesh(new THREE.CylinderGeometry(r, r, hgt, 16), gold); pp.position.set(i * 0.135, 1.43 + hgt / 2, -0.15); org.add(pp);
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(r * 1.2, 0.06, 0.01), new THREE.MeshBasicMaterial({ color: '#1a0f05' })); mouth.position.set(i * 0.135, 1.6, -0.15 + r); org.add(mouth); pipes.push(pp); }
+  const crown = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.012, 8, 64), new THREE.MeshBasicMaterial({ color: '#e8d6ff', toneMapped: false })); crown.position.set(0, 3.45, -0.1); org.add(crown);
+  const noteS = textSprite('🎶', '#f3dc9a', 100); noteS.scale.set(0.4, 0.4, 1); noteS.position.set(0, 3.45, -0.1); org.add(noteS);
+  const oglow = glowSprite('#c9a6ff', 2.6, 0.45); oglow.position.set(0, 2.2, -0.2); org.add(oglow);
+  const oL = new THREE.PointLight('#e0c8ff', 5, 5, 1.6); oL.position.set(0, 2.6, 0.8); org.add(oL);
+  const op = particles({ n: 130, box: [2, 2.4, 1], center: [0, 2.6, -0.1], color: '#efd9ff', size: 0.04, mode: 'rise', speed: 0.22 }); org.add(op); ticks.push(t => op.userData.tick(t));
+  ticks.push(t => { gold.emissiveIntensity = 0.3 + Math.sin(t * 1.3) * 0.12; crown.rotation.y = t * 0.6; crown.position.y = noteS.position.y = 3.45 + Math.sin(t * 0.9 + 1) * 0.05; oglow.material.opacity = 0.4 + Math.sin(t * 1.1) * 0.06; });
+  org.userData.station = 'hymns';
   ticks.push(t => s.children.forEach(o => o.userData.tick && o.userData.tick(t)));
-  return { scene: s, heroes, stations: { study, soon, bible: bib }, tick: t => ticks.forEach(f => f(t)), bg: '#1a120c', tod: TOD };
+  return { scene: s, heroes, stations: { study, soon, bible: bib, hymns: org }, tick: t => ticks.forEach(f => f(t)), bg: '#1a120c', tod: TOD };
 }
 
 /* ---------- the creative spaces, one for each book ---------- */
@@ -461,7 +484,7 @@ export function createWorld(canvas, books, author, hooks) {
   function tweenTo(pos, tgt, dur, done) { tween = { p0: cam.pos.clone(), t0: cam.tgt.clone(), p1: pos.clone(), t1: tgt.clone(), s: performance.now(), d: reduced ? 1 : dur * 1000, done }; }
   // pointer look and picking
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null, hover = -1;
-  function pick(e) { const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const hit = ray.intersectObjects(shop.heroes.concat([shop.stations.study, shop.stations.soon, shop.stations.bible]), true)[0]; if (!hit) return -1; let o = hit.object; while (o && !o.userData.base && !o.userData.station) o = o.parent; if (o && o.userData.station) return o.userData.station; return o ? o.userData.base.i : -1; }
+  function pick(e) { const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const hit = ray.intersectObjects(shop.heroes.concat([shop.stations.study, shop.stations.soon, shop.stations.bible, shop.stations.hymns]), true)[0]; if (!hit) return -1; let o = hit.object; while (o && !o.userData.base && !o.userData.station) o = o.parent; if (o && o.userData.station) return o.userData.station; return o ? o.userData.base.i : -1; }
   canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, lx: look.tx, ly: look.ty }; });
   addEventListener('pointerup', e => { if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null; if (moved < 8 && mode === 'shop' && e.target === canvas) { const i = pick(e); if (typeof i === 'string') hooks.onStation(i); else if (i >= 0) hooks.onPick(i); } });
   addEventListener('pointermove', e => { if (down && e.buttons) { look.tx = Math.max(-0.9, Math.min(0.9, down.lx - (e.clientX - down.x) / innerWidth * 2.2)); look.ty = Math.max(-0.35, Math.min(0.35, down.ly - (e.clientY - down.y) / innerHeight * 1.2)); }
@@ -472,7 +495,7 @@ export function createWorld(canvas, books, author, hooks) {
   addEventListener('resize', resize); resize();
   const clock = new THREE.Clock(); const v3 = new THREE.Vector3();
   const proj = () => { const z = v3.clone().applyMatrix4(camera.matrixWorldInverse).z; v3.project(camera); return { x: (v3.x + 1) / 2 * innerWidth, y: (1 - v3.y) / 2 * innerHeight, vis: z < 0 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1 }; };
-  const STATIONS = { study: [new THREE.Vector3(-2.3, 2.1, 5.4), new THREE.Vector3(-5.6, 1.45, 3.4)], soon: [new THREE.Vector3(3.2, 2.1, -0.9), new THREE.Vector3(6.3, 1.4, -4.7)], bible: [new THREE.Vector3(2.2, 2.2, 5.6), new THREE.Vector3(5.4, 1.5, 3.5)] };
+  const STATIONS = { study: [new THREE.Vector3(-2.3, 2.1, 5.4), new THREE.Vector3(-5.6, 1.45, 3.4)], soon: [new THREE.Vector3(3.2, 2.1, -0.9), new THREE.Vector3(6.3, 1.4, -4.7)], bible: [new THREE.Vector3(2.2, 2.2, 5.6), new THREE.Vector3(5.4, 1.5, 3.5)], hymns: [new THREE.Vector3(-3.2, 2.2, -0.9), new THREE.Vector3(-6.3, 1.9, -4.7)] };
   function frame() {
     requestAnimationFrame(frame); const t = clock.getElapsedTime();
     if (document.hidden) return;
@@ -489,7 +512,7 @@ export function createWorld(canvas, books, author, hooks) {
       camera.position.set(cam.pos.x + Math.sin(t * 0.13) * 0.15 * sway + look.x * 0.8, cam.pos.y + Math.sin(t * 0.21) * 0.06 * sway + look.y * 0.5, cam.pos.z);
       v3.copy(cam.tgt); v3.x += look.x * 2.6; v3.y += look.y * 2; camera.lookAt(v3);
       if (mode === 'shop' || mode === 'intro') { const P = shop.heroes.map(bk => { v3.copy(bk.position); v3.y += bk.userData.base.i % 2 ? -0.95 : 0.62; return proj(); });
-        v3.set(0, 2.85, -1.25); shop.stations.study.localToWorld(v3); P.push(proj()); v3.set(0, 2.05, 0); shop.stations.soon.localToWorld(v3); P.push(proj()); v3.set(0, 2.55, 0); shop.stations.bible.localToWorld(v3); P.push(proj()); hooks.onFrame(P); }
+        v3.set(0, 2.85, -1.25); shop.stations.study.localToWorld(v3); P.push(proj()); v3.set(0, 2.05, 0); shop.stations.soon.localToWorld(v3); P.push(proj()); v3.set(0, 2.55, 0); shop.stations.bible.localToWorld(v3); P.push(proj()); v3.set(0, 3.85, -0.1); shop.stations.hymns.localToWorld(v3); P.push(proj()); hooks.onFrame(P); }
     } else if (curSpace) {
       const sp = curSpace, c = sp.cam, e = t - spaceT0, a = (reduced ? 0 : Math.sin(e * c.sp * 4) * (c.arc || 0.6)) + look.x * 1.4, intro = reduced ? 0 : Math.max(0, 1 - e / 3.2);
       const r = c.r + ease(intro) * 6; camera.position.set(Math.sin(a) * r, c.y + look.y * 2 + intro * 2, (c.cz || 0) + Math.cos(a) * r); camera.lookAt(0, c.ty - (camera.aspect < 0.8 ? 1.5 : 0), c.cz || 0);
