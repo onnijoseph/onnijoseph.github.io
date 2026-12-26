@@ -141,7 +141,31 @@ body.flat #flat{display:block}body.flat #c,body.flat #dock,body.flat #labels{dis
 #flat button{border:0;padding:0;background:none;text-align:left}
 #flat .cv{aspect-ratio:2/2.9;border-radius:8px 14px 14px 8px;padding:22px;display:flex;flex-direction:column;justify-content:center;text-align:center;box-shadow:0 18px 40px rgba(0,0,0,.5),inset 8px 0 0 rgba(0,0,0,.25)}
 #flat .cv b{font:800 24px/1.1 var(--display)}#flat .cv i{font-size:52px;font-style:normal;margin-bottom:12px}
-@media(max-width:640px){#labels{display:none}.now{display:none}.hb{font-size:12px;padding:0 10px}#sub{bottom:max(170px,calc(env(safe-area-inset-bottom) + 170px))}#panel{left:10px;right:10px;width:auto;bottom:10px;padding:18px;max-height:56vh}#panel ul{display:none}.wide{display:none}#panel p.bl{font-size:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}#panel h1{font-size:26px}.brand small{display:none}.tb .tl{display:none}}
+@media(max-width:640px){#labels{display:none}.now{display:none}.hb{font-size:12px;padding:0 10px}#sub{bottom:max(190px,calc(env(safe-area-inset-bottom) + 190px))}#panel{left:10px;right:10px;width:auto;bottom:10px;padding:18px;max-height:56vh}#panel ul{display:none}.wide{display:none}#panel p.bl{font-size:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}#panel h1{font-size:26px}.brand small{display:none}.tb .tl{display:none}}
+.sm{display:none}.btn,.hb,.tb,.chip{white-space:nowrap}
+@media(max-width:640px){
+  .lg{display:none}.sm{display:inline}
+  #top{gap:6px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left))}
+  .brand{gap:8px;min-width:0}.brand .mk{width:32px;height:32px;border-radius:10px;font-size:17px;flex:none}.brand b{font-size:15px;white-space:nowrap}
+  .tb{min-height:38px;min-width:38px;padding:0 10px;font-size:13px}#inst,#snd{display:none}
+  #dock{gap:8px;padding-top:8px}
+  .chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;width:100%;overflow:visible}
+  .chip{flex-direction:column;justify-content:flex-start;gap:4px;min-height:0;padding:7px 3px 6px;border-radius:14px;font-size:10.5px;line-height:1.15;text-align:center;white-space:normal;min-width:0}
+  .chip i{width:28px;height:28px;font-size:14px}.chip small{text-align:center;font-size:9px;margin-top:2px}
+  .hall{flex-wrap:nowrap;gap:6px}.hb{min-height:36px;font-size:12.5px;padding:0 12px}
+  .hint{font-size:11px;text-align:center}
+  .tabs button{white-space:nowrap;font-size:13px;padding:0 6px}
+}
+@media(max-width:640px){#modal .box{padding:20px 16px}}
+@media(max-width:350px){.brand b{display:none}.tabs{gap:4px}.tabs button{font-size:11.5px;padding:0 3px}.chips{display:flex;overflow-x:auto;gap:6px;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent)}.chip{flex:none;flex-direction:row;font-size:11.5px;padding:4px 12px 4px 4px;border-radius:999px;text-align:left;white-space:nowrap}.chip small{text-align:left}.hb{padding:0 10px}}
+@media(max-height:500px) and (orientation:landscape){#door{place-items:start center;overflow:auto;padding:14px 24px}#door .mk{font-size:34px}#door h1{font-size:34px;margin:4px 0 6px}#door .card p{margin:4px 0}#door .btn{min-height:44px}}
+@media(max-height:500px) and (orientation:landscape){
+  #labels{display:none}.now,.brand small,.tb .tl,#inst,#snd{display:none}.lg{display:none}.sm{display:inline}
+  #top{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:6px}.brand .mk{width:32px;height:32px;font-size:17px}.brand b{font-size:16px;white-space:nowrap}.tb{min-height:38px;min-width:38px;padding:0 12px;font-size:13px}
+  .chip{font-size:12px;padding:3px 12px 3px 4px}.chip small{font-size:9.5px}
+  .hint,#cont{display:none}#dock{gap:6px;padding-top:4px}.chip{min-height:38px;padding:3px 12px 3px 4px}.chip i{width:28px;height:28px}.hb{min-height:34px}
+  #panel{max-height:calc(100vh - 70px);top:60px;bottom:auto;padding:14px 18px}#panel p.bl{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}#panel ul{display:none}#panel h1{font-size:24px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
@@ -161,8 +185,8 @@ body.flat #flat{display:block}body.flat #c,body.flat #dock,body.flat #labels{dis
   <button id="party" class="glass"></button>
   <a id="cont" class="glass" href="#"><span style="font-size:26px">📖</span><span class="t"><small>Continue where you stopped</small><b></b></span><span aria-hidden="true">→</span></a>
   <div class="chips" id="chips"></div>
-  <div class="hall"><button class="hb glass" id="tourBtn">🎙️ Take the tour</button><button class="hb glass" data-st="study">🖋️ Author's study</button><button class="hb glass" data-st="soon">🔮 Coming soon</button></div>
-  <div class="hint" id="hint">Drag to look around · Tap a glowing book to step inside</div>
+  <div class="hall"><button class="hb glass" id="tourBtn">🎙️ <span class="lg">Take the tour</span><span class="sm">Tour</span></button><button class="hb glass" data-st="study">🖋️ <span class="lg">Author's study</span><span class="sm">Study</span></button><button class="hb glass" data-st="soon">🔮 <span class="lg">Coming soon</span><span class="sm">Soon</span></button></div>
+  <div class="hint" id="hint"><span class="lg">Drag to look around · Tap a glowing book to step inside</span><span class="sm">Tap a book to step inside · Drag to look around</span></div>
 </nav>
 <section id="panel" class="glass" aria-live="polite"></section>
 <div id="door"><div class="card">

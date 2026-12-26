@@ -46,7 +46,7 @@ async function loadUser(u) {
 }
 if (auth) auth.onAuthStateChanged(loadUser);
 const initials = s => (s || '').split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '🙂';
-function paintAcc() { const a = $('#acc'); if (user) { a.innerHTML = `<span aria-hidden="true">${journey().level[2]}</span> ${esc(initials(profile && profile.name || user.email))}`; a.className = 'tb glass'; a.setAttribute('aria-label', 'My account and journey'); } else { a.textContent = 'Sign up free'; a.className = 'tb gold'; a.removeAttribute('aria-label'); } }
+function paintAcc() { const a = $('#acc'); if (user) { a.innerHTML = `<span aria-hidden="true">${journey().level[2]}</span> ${esc(initials(profile && profile.name || user.email))}`; a.className = 'tb glass'; a.setAttribute('aria-label', 'My account and journey'); } else { a.innerHTML = 'Sign up<span class="lg"> free</span>'; a.className = 'tb gold'; a.setAttribute('aria-label', 'Sign up free'); } }
 
 /* ---------- the voice guide (an AI imitation of the author's voice), with subtitles ---------- */
 let GUIDE = {}, voiceOn = localStorage.getItem('ll-voice') !== 'off', narr = null, narrStop = null;
@@ -83,8 +83,9 @@ $('#cont').onclick = e => { e.preventDefault(); leave($('#cont').href); };
 /* ---------- the book space panel ---------- */
 let cdTimer = null;
 function paintPanel(i) {
+  $('#panel').scrollTop = 0;
   const b = BOOKS[i], open = isOpen(b), p = posOf(b), done = doneOf(b), pct = Math.round(done / b.chapters * 100);
-  const nav = `<div class="row" style="margin-top:8px"><button class="btn" id="prev" aria-label="Previous book">←</button><button class="btn" id="back">🏛️ <span class="wide">Back to the </span>hall</button><button class="btn" id="next" aria-label="Next book">→</button></div>`;
+  const nav = `<div class="row nv" style="margin-top:8px"><button class="btn" id="prev" aria-label="Previous book">←</button><button class="btn" id="back">🏛️ <span class="lg">Back to the hall</span><span class="sm">Hall</span></button><button class="btn" id="next" aria-label="Next book">→</button></div>`;
   let acts;
   if (!open) acts = `<div class="cd" id="cd"></div><div class="prog">Opens Thursday, 31 December 2026 at 00:00 West Africa Time. ${user ? 'Your account is ready: it will open for you automatically.' : 'Sign up now and it will open for you automatically.'}</div>${user ? '' : '<button class="btn main" id="signup">✨ Sign up free</button>'}`;
   else if (!user) acts = `<button class="btn main" id="signup">✨ Sign up free and read</button><button class="btn" id="signin">I already have an account</button><div class="prog" style="margin:6px 0 0">One account opens every book in the library, on any phone or computer.</div>`;
@@ -130,6 +131,7 @@ function goStation(name, quiet) {
 }
 function leaveStation(silent) { station = null; stopSpeak(); document.body.classList.remove('station'); if (!silent && world) world.station('hall'); }
 function paintStation(name) {
+  $('#panel').scrollTop = 0;
   const close = `<div class="row" style="margin-top:10px"><button class="btn" id="sback">🏛️ Back to the hall</button></div>`;
   if (name === 'study') {
     $('#panel').innerHTML = `<div class="k">🖋️ The author's study <button class="hear" id="hear">🎙️ Hear the author</button></div>${AUTH.photo ? `<img class="ph" src="${esc(AUTH.photo)}" alt="${esc(AUTHOR)}">` : ''}<h1>${esc(AUTHOR)}</h1><p class="sub">Author of every book in this library</p>
