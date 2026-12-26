@@ -12,6 +12,7 @@ Live at https://onnijoseph.github.io/
 - **One account opens every book:** a device that has signed in once stays signed in, and every book remembers where the reader stopped.
 - **The reader's journey:** levels, badges, a daily reading streak, and a shareable library card.
 - **Daily Wisdom:** a verse and key line from the books each day, shareable as an image for WhatsApp Status.
+- **Launch night:** when a book's countdown reaches zero, the library celebrates for a week. A fanfare plays and the voice guide announces the book. A "Now open" banner hangs in the hall, and fireworks fill a night sky over the book's world.
 - **Installable as an app** on phones and computers, and quick to open on weak connections.
 
 Files:
@@ -23,3 +24,7 @@ Files:
 - `wisdom.js`: Daily Wisdom
 - `guide/`: the voice guide
 - `sw.js` and `manifest.webmanifest`: the app
+- `studio.html`: the author records the guide lines in their own voice
+- `author/author.json`: the author's photo and short bio for the study (leave `photo` empty until a photo is added)
+
+To preview launch night before it happens, add `?now=2026-12-31T00:10:00%2B01:00` to the address.

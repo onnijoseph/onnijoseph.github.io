@@ -37,4 +37,12 @@ export const BOOKS = [
     blurb: 'Forty psalms prayed and lived through the order of service, the Celestial week, the church year and the passages of life. With a calendar of psalms and a guide to all 150.',
     feats: ['🕊️ 40 psalms in six settings', '🔥 200 prayer points', '🎯 40 practical scenarios', '📜 Guide to all 150 psalms', '🖨️ 368-page printable edition'] }
 ];
-export const isOpen = b => !b.launch || Date.now() >= b.launch;
+/* A test clock: ?now=2026-12-31T00:05:00%2B01:00 shows the library as it will be at that moment. */
+const NOW_OFF = (() => { try { const q = new URLSearchParams(location.search).get('now'); return q ? Date.parse(q) - Date.now() : 0; } catch (e) { return 0; } })();
+export const now = () => Date.now() + (NOW_OFF || 0);
+export const isOpen = b => !b.launch || now() >= b.launch;
+/* The launch celebration runs for a week after a book opens. */
+export const CELEBRATE_DAYS = 7;
+export const celebrating = () => BOOKS.find(b => b.launch && now() >= b.launch && now() < b.launch + CELEBRATE_DAYS * 864e5) || null;
+/* Books still to come: add { title, sub, emoji } here and they appear on the Coming Soon shelf. */
+export const UPCOMING = [];

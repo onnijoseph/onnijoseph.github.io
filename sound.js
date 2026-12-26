@@ -146,6 +146,14 @@ export function createSound() {
       [0, 4, 7, 12].forEach((s, i) => PLAY[name](k + s, t + i * 0.18, 0.9, 1)); },
     async _offline(sec, p) { noiseBuf.b = null; ctx = new OfflineAudioContext(2, 44100 * sec, 44100); build(); master.gain.value = 1; Object.assign(pref, p); apply();
       const spb = 60 / style.bpm; for (let t = 0.1, b = 0; t < sec - 2; t += spb / 2, b++) playBeat(b, t, spb); return ctx.startRendering(); },
+    fanfare() { if (!ctx || !on) return; const t = ctx.currentTime + 0.1, k = 58, sv = gainMul; gainMul = 1.6;
+      [[0, 0, 0.3], [0.32, 4, 0.3], [0.64, 7, 0.3], [0.96, 12, 1.4], [2.5, 5, 0.3], [2.82, 9, 0.3], [3.14, 12, 0.3], [3.46, 17, 1.8]].forEach(([d, n, l]) => { PLAY.horn(k + n, t + d, l, 1); PLAY.horn(k + n - 12, t + d, l, 0.6); });
+      [0.96, 3.46].forEach(d => { [0, 4, 7, 12].forEach(n => { PLAY.strings(k + n, t + d, 2, 1); PLAY.bells(k + n + 12, t + d + 0.05 * n, 2, 0.8); }); });
+      for (let i = 0; i < 14; i++) PLAY.drum('low', t + 0.62 + i * 0.025, 0.25 + i / 20); PLAY.drum('low', t + 0.96, 1.2); PLAY.drum('low', t + 3.46, 1.2);
+      gainMul = sv; },
+    pop() { if (!ctx || !on) return; const t = ctx.currentTime, n = ctx.createBufferSource(); n.buffer = noiseBuf(); const bp = ctx.createBiquadFilter(); bp.type = 'lowpass'; bp.frequency.value = 900 + Math.random() * 800; const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.18, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5); n.connect(bp); bp.connect(g); g.connect(sfx); n.start(t, Math.random()); n.stop(t + 0.6);
+      for (let i = 0; i < 6; i++) { const c = ctx.createBufferSource(); c.buffer = noiseBuf(); const h = ctx.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 4000; const e = ctx.createGain(), tt = t + 0.25 + Math.random() * 0.6; e.gain.setValueAtTime(0.05, tt); e.gain.exponentialRampToValueAtTime(0.001, tt + 0.04); c.connect(h); h.connect(e); e.connect(sfx); c.start(tt, Math.random()); c.stop(tt + 0.05); } },
     tap() { if (!ctx || !on) return; bellTone(880, 0.018, 0.6); },
     open() { if (!ctx || !on) return; const t = ctx.currentTime, g = ctx.createGain(), f = ctx.createBiquadFilter(), s = ctx.createBufferSource();
       const b = ctx.createBuffer(1, ctx.sampleRate * 1.2, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);

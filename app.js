@@ -1,5 +1,5 @@
 /* The Living Library: interface, one account for every book, the voice guide, music, journey and daily wisdom. */
-import { BOOKS, AUTHOR, isOpen } from './books.js';
+import { BOOKS, AUTHOR, isOpen, now, celebrating, UPCOMING } from './books.js';
 import { createSound, INSTRUMENTS, STYLES, COLLECTIONS, WORLD_STYLE } from './sound.js';
 import { WISDOM } from './wisdom.js';
 
@@ -51,12 +51,13 @@ function paintAcc() { const a = $('#acc'); if (user) { a.innerHTML = `<span aria
 /* ---------- the voice guide (an AI imitation of the author's voice), with subtitles ---------- */
 let GUIDE = {}, voiceOn = localStorage.getItem('ll-voice') !== 'off', narr = null, narrStop = null;
 fetch('guide/guide.json').then(r => r.json()).then(g => { GUIDE = g; }).catch(() => {});
+let AUTH = {}; const authorReady = fetch('author/author.json', { cache: 'no-cache' }).then(r => r.json()).then(a => { AUTH = a || {}; }).catch(() => {});
 const audio = new Audio(); audio.preload = 'auto';
 function speak(key, force) {
   return new Promise(res => {
     const g = GUIDE[key]; if (!g || (!voiceOn && !force)) return res();
     stopSpeak(); const sub = $('#sub'), line = $('#subT');
-    audio.src = g.src; audio.currentTime = 0; sound.duck(true); sub.classList.add('on');
+    audio.src = g.src; audio.currentTime = 0; sound.duck(true); sub.classList.add('on'); sub.querySelector('.tag').textContent = g.real ? "🎙️ The author's own voice" : '🎙️ AI voice of the author';
     const upd = () => { const t = audio.currentTime, L = g.lines.find(l => t >= l[0] - 0.05 && t < l[1] + 0.35); line.textContent = L ? L[2] : ''; };
     const end = () => { audio.removeEventListener('timeupdate', upd); audio.removeEventListener('ended', end); sub.classList.remove('on'); sound.duck(false); narrStop = null; res(); };
     audio.addEventListener('timeupdate', upd); audio.addEventListener('ended', end); narrStop = end;
@@ -66,6 +67,7 @@ function speak(key, force) {
 function stopSpeak() { if (narrStop) { audio.pause(); narrStop(); } }
 $('#subX').onclick = stopSpeak;
 const spokenOnce = new Set();
+const vkey = b => b.id === 'ccc' && isOpen(b) ? 'ccc_open' : b.id;
 
 /* ---------- dock, labels, chips ---------- */
 function paintDock() {
@@ -87,15 +89,15 @@ function paintPanel(i) {
   if (!open) acts = `<div class="cd" id="cd"></div><div class="prog">Opens Thursday, 31 December 2026 at 00:00 West Africa Time. ${user ? 'Your account is ready: it will open for you automatically.' : 'Sign up now and it will open for you automatically.'}</div>${user ? '' : '<button class="btn main" id="signup">✨ Sign up free</button>'}`;
   else if (!user) acts = `<button class="btn main" id="signup">✨ Sign up free and read</button><button class="btn" id="signin">I already have an account</button><div class="prog" style="margin:6px 0 0">One account opens every book in the library, on any phone or computer.</div>`;
   else acts = `${p && p.h && p.h !== 'home' ? `<a class="btn main" href="${esc(enterUrl(b))}" id="go">▶ Continue${p.l ? ': ' + esc(p.l) : ''}</a><a class="btn" href="${esc(b.url)}#home" id="go2">📖 Open from the beginning</a>` : `<a class="btn main" href="${esc(b.url)}" id="go">📖 Enter the book</a>`}`;
-  $('#panel').innerHTML = `<div class="k">${b.emoji} Book ${i + 1} of ${BOOKS.length}${GUIDE[b.id] ? ` <button class="hear" id="hear" aria-label="Hear the author introduce this book">🎙️ Hear it</button>` : ''}</div><h1>${esc(b.title)}</h1><p class="sub">${esc(b.sub)}</p><div class="by">${esc(AUTHOR)}</div>
+  $('#panel').innerHTML = `<div class="k">${b.emoji} Book ${i + 1} of ${BOOKS.length}${GUIDE[vkey(b)] ? ` <button class="hear" id="hear" aria-label="Hear the author introduce this book">🎙️ Hear it</button>` : ''}</div><h1>${esc(b.title)}</h1><p class="sub">${esc(b.sub)}</p><div class="by">${esc(AUTHOR)}</div>
     <p class="bl">${esc(b.blurb)}</p><ul>${b.feats.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
     ${user && open ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="prog">${done} of ${b.chapters} ${b.unit}s read</div>` : ''}
     <div class="acts">${acts}</div>${nav}`;
   $('#back').onclick = back; $('#prev').onclick = () => hop(-1); $('#next').onclick = () => hop(1);
-  const h = $('#hear'); if (h) h.onclick = () => speak(b.id, true);
+  const h = $('#hear'); if (h) h.onclick = () => speak(vkey(b), true);
   const su = $('#signup'), si = $('#signin'); if (su) su.onclick = () => openAuth('up', i); if (si) si.onclick = () => openAuth('in', i);
   ['#go', '#go2'].forEach(id => { const go = $(id); if (go) go.onclick = e => { e.preventDefault(); leave(go.href); }; });
-  clearInterval(cdTimer); if (!open) { const upd = () => { const s = Math.max(0, Math.floor((b.launch - Date.now()) / 1000)); if (!s) { clearInterval(cdTimer); paintPanel(i); paintDock(); return; } const two = n => String(n).padStart(2, '0'); const el = $('#cd'); if (el) el.innerHTML = [[Math.floor(s / 86400), 'Days'], [two(Math.floor(s / 3600) % 24), 'Hours'], [two(Math.floor(s / 60) % 60), 'Min'], [two(s % 60), 'Sec']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join(''); }; upd(); cdTimer = setInterval(upd, 1000); }
+  clearInterval(cdTimer); if (!open) { const upd = () => { const s = Math.max(0, Math.floor((b.launch - now()) / 1000)); if (!s) { clearInterval(cdTimer); paintPanel(i); paintDock(); return; } const two = n => String(n).padStart(2, '0'); const el = $('#cd'); if (el) el.innerHTML = [[Math.floor(s / 86400), 'Days'], [two(Math.floor(s / 3600) % 24), 'Hours'], [two(Math.floor(s / 60) % 60), 'Min'], [two(s % 60), 'Sec']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join(''); }; upd(); cdTimer = setInterval(upd, 1000); }
 }
 function leave(url) { stopSpeak(); flash(true); sound.open(); setTimeout(() => { location.href = url; }, 650); }
 function flash(on, color) { const f = $('#flash'); if (color) f.style.background = color; f.classList.toggle('on', on); }
@@ -106,7 +108,7 @@ function choose(i, quiet) {
     if (busy) return res(); const b = BOOKS[i]; busy = true; cur = i; sound.tap(); navigator.vibrate && navigator.vibrate(12);
     if (station) leaveStation(true);
     history.replaceState(null, '', '#' + b.id);
-    const arrive = () => { if (!quiet && !spokenOnce.has(b.id)) { spokenOnce.add(b.id); speak(b.id); } res(); };
+    const arrive = () => { if (!quiet && !spokenOnce.has(b.id)) { spokenOnce.add(b.id); speak(vkey(b)); } res(); };
     if (!world) { document.body.classList.add('space'); paintPanel(i); busy = false; arrive(); return; }
     world.focus(i, () => { flash(true, b.cover[2]); sound.open(); setTimeout(() => { world.enterSpace(b.id, b.theme === 'candles' || b.theme === 'kingdom' ? 0.85 : 0.55); sound.mood(b.theme); paintNow(); document.body.classList.remove('intro'); document.body.classList.add('space'); paintPanel(i); flash(false); busy = false; arrive(); }, 600); });
   });
@@ -117,7 +119,7 @@ function back() {
     setTimeout(() => { document.body.classList.remove('space'); flash(false); const c = cur; cur = -1; paintDock(); if (world) world.backToShop(c, () => { busy = false; res(); }); else { busy = false; res(); } }, 550);
   });
 }
-function hop(d) { stopSpeak(); const n = (cur + d + BOOKS.length) % BOOKS.length; if (!world) { cur = n; paintPanel(n); return; } busy = true; flash(true, BOOKS[n].cover[2]); setTimeout(() => { cur = n; history.replaceState(null, '', '#' + BOOKS[n].id); world.enterSpace(BOOKS[n].id, 0.7); sound.mood(BOOKS[n].theme); paintNow(); paintPanel(n); flash(false); busy = false; if (!spokenOnce.has(BOOKS[n].id)) { spokenOnce.add(BOOKS[n].id); speak(BOOKS[n].id); } }, 550); }
+function hop(d) { stopSpeak(); const n = (cur + d + BOOKS.length) % BOOKS.length; if (!world) { cur = n; paintPanel(n); return; } busy = true; flash(true, BOOKS[n].cover[2]); setTimeout(() => { cur = n; history.replaceState(null, '', '#' + BOOKS[n].id); world.enterSpace(BOOKS[n].id, 0.7); sound.mood(BOOKS[n].theme); paintNow(); paintPanel(n); flash(false); busy = false; if (!spokenOnce.has(BOOKS[n].id)) { spokenOnce.add(BOOKS[n].id); speak(vkey(BOOKS[n])); } }, 550); }
 
 function goStation(name, quiet) {
   return new Promise(res => {
@@ -130,15 +132,15 @@ function leaveStation(silent) { station = null; stopSpeak(); document.body.class
 function paintStation(name) {
   const close = `<div class="row" style="margin-top:10px"><button class="btn" id="sback">🏛️ Back to the hall</button></div>`;
   if (name === 'study') {
-    $('#panel').innerHTML = `<div class="k">🖋️ The author's study <button class="hear" id="hear">🎙️ Hear the author</button></div><h1>${esc(AUTHOR)}</h1><p class="sub">Author of every book in this library</p>
-      <p class="bl">Every book in this library began at a desk like this one: with prayer, with study, and with a desire to see God's people grow in the Word and live it at home, in church and at work. Each book is written to be practised, not only read, with real people, real decisions and practical steps in every chapter.</p>
+    $('#panel').innerHTML = `<div class="k">🖋️ The author's study <button class="hear" id="hear">🎙️ Hear the author</button></div>${AUTH.photo ? `<img class="ph" src="${esc(AUTH.photo)}" alt="${esc(AUTHOR)}">` : ''}<h1>${esc(AUTHOR)}</h1><p class="sub">Author of every book in this library</p>
+      ${(AUTH.bio || []).map(p => `<p class="bl">${esc(p)}</p>`).join('')}<p class="bl">Every book in this library began at a desk like this one: with prayer, with study, and with a desire to see God's people grow in the Word and live it at home, in church and at work. Each book is written to be practised, not only read, with real people, real decisions and practical steps in every chapter.</p>
       <div class="shelf">${BOOKS.map((b, i) => `<a href="#" data-i="${i}"><span style="font-size:20px">${b.emoji}</span><b>${esc(b.short)}</b><span>${isOpen(b) ? 'Open now' : 'Opens 31 Dec'}</span></a>`).join('')}</div>
       <p class="prog">🙏🏾 Thank you for reading. May the word you find here bear fruit in your life.</p>${close}`;
     $('#hear').onclick = () => speak('study', true);
   } else {
     const on = data.progress && data.progress.notify;
     $('#panel').innerHTML = `<div class="k">🔮 Coming soon <button class="hear" id="hear">🎙️ Hear it</button></div><h1>More books are on their way</h1><p class="sub">The next titles appear on this shelf first.</p>
-      <p class="bl">New books from ${esc(AUTHOR)} will open here, each with its own world to step into. Readers on the list hear first, the moment a new book opens.</p>
+      <p class="bl">New books from ${esc(AUTHOR)} will open here, each with its own world to step into. Readers on the list hear first, the moment a new book opens.</p>${UPCOMING.length ? `<div class="shelf">${UPCOMING.map(u => `<a href="#" onclick="return false"><span style="font-size:20px">${u.emoji || '📘'}</span><b>${esc(u.title)}</b><span>${esc(u.sub || 'Coming soon')}</span></a>`).join('')}</div>` : ''}
       <div class="acts">${on ? '<div class="msg">✅ You are on the list. We will let you know when the next book opens.</div>' : `<button class="btn main" id="notify">🔔 Tell me when the next book opens</button>`}</div>${close}`;
     $('#hear').onclick = () => speak('soon', true);
     const n = $('#notify'); if (n) n.onclick = async () => { if (!user) return openAuth('up'); try { await db.collection('users').doc(user.uid).set({ progress: { notify: true }, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }); data.progress = Object.assign({}, data.progress, { notify: true }); paintStation('soon'); toast('🔔 You are on the list'); } catch (e) { toast('Could not save that just now. Please try again.'); } };
@@ -156,7 +158,7 @@ async function tour() {
     await step(() => new Promise(r => world ? world.station('hall', r) : r()));
     await step(() => speak('hall', true));
     for (const i of [1, 2, 3, 4, 0]) {
-      await step(() => choose(i, true)); await step(() => speak(BOOKS[i].id, true)); spokenOnce.add(BOOKS[i].id); await step(() => wait(900)); await step(back);
+      await step(() => choose(i, true)); await step(() => speak(vkey(BOOKS[i]), true)); spokenOnce.add(BOOKS[i].id); await step(() => wait(900)); await step(back);
     }
     await step(() => goStation('study', true)); await step(() => speak('study', true)); await step(() => wait(700));
     await step(() => goStation('soon', true)); await step(() => speak('soon', true)); await step(() => wait(700));
@@ -251,7 +253,7 @@ function cardBase(c1, c2) { const c = document.createElement('canvas'); c.width 
   for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.035})`; g.fillRect(Math.random() * 1080, Math.random() * 1350, 2, 2); }
   g.strokeStyle = '#f3dc9a'; g.lineWidth = 5; g.strokeRect(44, 44, 992, 1262); g.lineWidth = 1.5; g.strokeRect(60, 60, 960, 1230); return [c, g]; }
 let wIx = null;
-const todayIx = () => Math.floor(Date.now() / 864e5) % WISDOM.length;
+const todayIx = () => Math.floor(now() / 864e5) % WISDOM.length;
 function paintToday() {
   if (wIx == null) wIx = todayIx(); const w = WISDOM[wIx], b = BOOKS.find(x => x.id === w.b), line = w.b === 'kp' ? 'From the chapter "' + w.c + '"' : w.t;
   $('#mbox').innerHTML = `<button class="x" aria-label="Close" id="mx">×</button><div class="k gold">✨ ${wIx === todayIx() ? "Today's word" : 'A word from the library'} · ${new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
@@ -292,11 +294,24 @@ async function install() { if (installEv) { installEv.prompt(); const r = await 
 $('#inst').onclick = install; if (iOS && !standalone) $('#inst').hidden = false;
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
+/* ---------- launch celebration ---------- */
+let partyOn = null;
+function party(first) {
+  const C = celebrating(); if (!C || partyOn === C.id) return; partyOn = C.id;
+  const el = $('#party'); el.innerHTML = `<span>🎉</span><b>Now open: ${esc(C.short)}</b><span class="go">Step in →</span>`; el.classList.add('on'); el.onclick = () => choose(BOOKS.indexOf(C));
+  if (world) world.celebrate(C, () => sound.pop());
+  paintDock(); if (cur === BOOKS.indexOf(C)) paintPanel(cur);
+  if (!first) { sound.fanfare(); setTimeout(() => speak('launch', true), 1200); toast('🎉 ' + C.short + ' is now open!'); }
+}
+setInterval(() => { if (!document.querySelector('#door.gone')) return; party(false); }, 1000);
+
 /* ---------- start ---------- */
 async function start() {
   paintDock(); paintAcc();
+  const C0 = celebrating(); if (C0) { $('#door .card').insertAdjacentHTML('afterbegin', `<div class="ribbon">🎉 Now open: ${esc(C0.short)}</div>`); }
+  const greet = () => { if (celebrating()) { party(true); sound.fanfare(); setTimeout(() => speak('launch'), 1400); } else speak('door'); };
   const enter = async () => { sound.init(); try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch (e) {} $('#door').classList.add('gone'); document.body.classList.remove('intro'); paintNow(); };
-  const flat = () => { document.body.classList.add('flat'); document.body.classList.remove('intro'); $('#enter').onclick = async () => { await enter(); const w = BOOKS.findIndex(b => '#' + b.id === location.hash); if (w >= 0) choose(w); else speak('door'); }; if (new URLSearchParams(location.search).has('skip')) $('#enter').click(); $('#flatGrid').innerHTML = BOOKS.map((b, i) => `<button data-i="${i}"><div class="cv" style="background:linear-gradient(135deg,${b.cover[0]},${b.cover[1]});color:${b.id === 'ccc' ? b.ink : '#fff'}"><i>${b.emoji}</i><b>${esc(b.title)}</b></div></button>`).join(''); };
+  const flat = () => { document.body.classList.add('flat'); document.body.classList.remove('intro'); $('#enter').onclick = async () => { await enter(); const w = BOOKS.findIndex(b => '#' + b.id === location.hash); if (w >= 0) { party(true); choose(w); } else greet(); }; if (new URLSearchParams(location.search).has('skip')) $('#enter').click(); $('#flatGrid').innerHTML = BOOKS.map((b, i) => `<button data-i="${i}"><div class="cv" style="background:linear-gradient(135deg,${b.cover[0]},${b.cover[1]});color:${b.id === 'ccc' ? b.ink : '#fff'}"><i>${b.emoji}</i><b>${esc(b.title)}</b></div></button>`).join(''); };
   let mod = null;
   try { mod = await import('./scene.js'); } catch (e) { console.warn(e); }
   if (!mod || !mod.webglOK() || new URLSearchParams(location.search).has('flat')) { flat(); return; }
@@ -308,12 +323,13 @@ async function start() {
       onFrame: pts => { const ls = document.querySelectorAll('.lbl'); pts.forEach((p, i) => { const l = ls[i]; if (!l) return; l.style.left = p.x + 'px'; l.style.top = p.y + 'px'; l.classList.toggle('lo', i < BOOKS.length && i % 2 === 1); l.style.opacity = p.vis && !station ? 1 : 0; }); }
     });
   } catch (e) { console.warn(e); world = null; flat(); return; }
+  authorReady.then(() => { if (AUTH.photo && world.setPortrait) world.setPortrait(AUTH.photo); });
   const want = BOOKS.findIndex(b => '#' + b.id === location.hash);
   $('#enter').onclick = async () => {
     await enter();
-    if (want >= 0) { world.skipIntro(); choose(want); } else { world.intro(); speak('door'); }
+    if (want >= 0) { world.skipIntro(); party(true); choose(want); } else { world.intro(); greet(); }
   };
   if (new URLSearchParams(location.search).has('skip')) $('#enter').click();
 }
 start();
-window.__shop = { choose, back, goStation, leaveStation, tour, endTour, sound, journey, get cur() { return cur; }, BOOKS };
+window.__shop = { party, choose, back, goStation, leaveStation, tour, endTour, sound, journey, get cur() { return cur; }, BOOKS };
