@@ -24,6 +24,10 @@ async function goImmersive() {
   world.immersive(true);
 }
 let world = null, cur = -1, station = null, user = null, profile = null, data = {}, busy = false, pending = null;
+let pushedShelf = false, pushedModal = false;
+function hallNow() { if (document.body.classList.contains('space') && cur >= 0) back(); else if (station) { leaveStation(); paintBar(); } }
+function toHall() { if (pushedShelf) { history.back(); return; } hallNow(); }
+addEventListener('popstate', () => { if (pushedModal) { pushedModal = false; closeModal(true); return; } if (pushedShelf) { pushedShelf = false; if (touring) endTour(); hallNow(); } });
 function free() { busy = false; if (pending !== null) { const t = pending; pending = null; setTimeout(() => nav(t), 0); } }
 
 /* ---------- reading positions and reading days (kept on this device and in the account) ---------- */
@@ -93,13 +97,14 @@ function paintDock() {
   const L = latest(), c = $('#cont');
   if (L) { c.classList.add('on'); c.href = enterUrl(L.b); c.querySelector('b').textContent = `${L.b.short}${L.p.l ? ' · ' + L.p.l : ''}`; } else c.classList.remove('on');
 }
-document.addEventListener('click', e => { const t = e.target.closest('[data-i],[data-st],[data-go]'); if (!t || touring) return; if (t.tagName === 'A') e.preventDefault(); nav(t.dataset.i != null ? +t.dataset.i : t.dataset.st || t.dataset.go); });
+document.addEventListener('click', e => { const t = e.target.closest('[data-i],[data-st],[data-hall]'); if (!t || touring || t.closest('#modal')) return; if (t.tagName === 'A') e.preventDefault(); nav(t.dataset.i != null ? +t.dataset.i : t.dataset.st || 'hall'); });
 /* one way to move anywhere: books, stations or the hall. Taps made while moving are kept and run next. */
 function nav(t) {
   if (touring) return; if (busy) { pending = t; return; }
   const inSpace = document.body.classList.contains('space') && cur >= 0;
+  if (t !== 'hall' && !inSpace && !station && !pushedShelf) { history.pushState({ lib: 'shelf' }, '', location.href); pushedShelf = true; }
   if (typeof t === 'number') { if (inSpace) { if (t !== cur) jumpBook(t); } else if (station) jumpBook(t); else choose(t); return; }
-  if (t === 'hall') { if (inSpace) back(); else if (station) { leaveStation(); paintBar(); } return; }
+  if (t === 'hall') { toHall(); return; }
   if (t === station) return; if (inSpace) jumpStation(t); else goStation(t);
 }
 function jumpBook(n) {
@@ -120,7 +125,7 @@ function jumpStation(name) {
 const STN = [['bible', '📜', 'Bible'], ['hymns', '🎶', 'Hymns'], ['study', '🖋️', 'Author'], ['soon', '🔮', 'Soon']];
 function paintBar() {
   const q = $('#qbar'); if (!q) return; const inSpace = document.body.classList.contains('space') && cur >= 0;
-  q.innerHTML = `<button data-go="hall" class="glass">🏛️ Hall</button>` + BOOKS.map((b, i) => `<button data-i="${i}" class="glass${inSpace && i === cur ? ' on' : ''}"${inSpace && i === cur ? ' aria-current="true"' : ''}>${b.emoji} ${esc(b.short)}</button>`).join('')
+  q.innerHTML = `<button data-hall class="glass">🏛️ Hall</button>` + BOOKS.map((b, i) => `<button data-i="${i}" class="glass${inSpace && i === cur ? ' on' : ''}"${inSpace && i === cur ? ' aria-current="true"' : ''}>${b.emoji} ${esc(b.short)}</button>`).join('')
     + STN.map(([k, e, l]) => `<button data-st="${k}" class="glass${station === k ? ' on' : ''}"${station === k ? ' aria-current="true"' : ''}>${e} ${l}</button>`).join('');
   const on = q.querySelector('.on'); if (on) q.scrollLeft = on.offsetLeft - (q.clientWidth - on.offsetWidth) / 2;
 }
@@ -129,6 +134,7 @@ $('#cont').onclick = e => { e.preventDefault(); leave($('#cont').href); };
   pn.addEventListener('touchstart', e => { const t = e.touches[0]; sw0 = { x: t.clientX, y: t.clientY }; }, { passive: true });
   pn.addEventListener('touchend', e => { if (!sw0) return; const t = e.changedTouches[0], dx = t.clientX - sw0.x, dy = t.clientY - sw0.y; sw0 = null;
     if (cur >= 0 && document.body.classList.contains('space') && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) hop(dx < 0 ? 1 : -1); }, { passive: true }); }
+$('#bibQ').onclick = e => { e.preventDefault(); let bp = null; try { bp = (JSON.parse(localStorage.getItem('onni-bible')) || {}).pos; } catch (x) { } leave('bible/' + (bp ? '#' + bp.b + '-' + bp.c : '#home')); };
 $('#hymQ').onclick = e => { e.preventDefault(); let hr = []; try { hr = (JSON.parse(localStorage.getItem('onni-hymns')) || {}).recent || []; } catch (x) { } leave('hymns/' + (hr.length ? '#' + (typeof hr[0] === 'number' ? 'classic-' + hr[0] : hr[0]) : '#home')); };
 
 /* ---------- the book space panel ---------- */
@@ -141,11 +147,11 @@ function paintPanel(i) {
   if (!open) acts = `<div class="cd" id="cd"></div><div class="prog">Opens Thursday, 31 December 2026 at 00:00 West Africa Time. ${user ? 'Your account is ready: it will open for you automatically.' : 'Sign up now and it will open for you automatically.'}</div>${user ? '' : '<button class="btn main" id="signup">✨ Sign up free</button>'}`;
   else if (!user) acts = `<button class="btn main" id="signup">✨ Sign up free and read</button><button class="btn" id="signin">I already have an account</button><div class="prog" style="margin:6px 0 0">One account opens every book in the library, on any phone or computer.</div>`;
   else acts = `${p && p.h && p.h !== 'home' ? `<a class="btn main" href="${esc(enterUrl(b))}" id="go">▶ Continue${p.l ? ': ' + esc(p.l) : ''}</a><a class="btn" href="${esc(b.url)}#home" id="go2">📖 Open from the beginning</a>` : `<a class="btn main" href="${esc(b.url)}" id="go">📖 Enter the book</a>`}`;
-  $('#panel').innerHTML = `<div class="k">${b.emoji} Book ${i + 1} of ${BOOKS.length}${GUIDE[vkey(b)] ? ` <button class="hear" id="hear" aria-label="Hear the author introduce this book">🎙️ Hear it</button>` : ''}</div><h1>${esc(b.title)}</h1><p class="sub">${esc(b.sub)}</p><div class="by">${esc(AUTHOR)}</div>
+  $('#panel').innerHTML = `<button class="px" data-hall title="Close and go back to the hall" aria-label="Close and go back to the hall">✕</button><div class="k">${b.emoji} Book ${i + 1} of ${BOOKS.length}${GUIDE[vkey(b)] ? ` <button class="hear" id="hear" aria-label="Hear the author introduce this book">🎙️ Hear it</button>` : ''}</div><h1>${esc(b.title)}</h1><p class="sub">${esc(b.sub)}</p><div class="by">${esc(AUTHOR)}</div>
     <p class="bl">${esc(b.blurb)}</p><ul>${b.feats.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
     ${user && open ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="prog">${done} of ${b.chapters} ${b.unit}s read</div>` : ''}
     <div class="acts">${acts}</div>${nav}`;
-  $('#back').onclick = back; $('#prev').onclick = () => hop(-1); $('#next').onclick = () => hop(1);
+  $('#back').onclick = toHall; $('#prev').onclick = () => hop(-1); $('#next').onclick = () => hop(1);
   const h = $('#hear'); if (h) h.onclick = () => speak(vkey(b), true);
   const su = $('#signup'), si = $('#signin'); if (su) su.onclick = () => openAuth('up', i); if (si) si.onclick = () => openAuth('in', i);
   ['#go', '#go2'].forEach(id => { const go = $(id); if (go) go.onclick = e => { e.preventDefault(); leave(go.href); }; });
@@ -185,7 +191,7 @@ function paintStation(name) {
   $('#panel').scrollTop = 0;
   const close = `<div class="row" style="margin-top:10px"><button class="btn" id="sback">🏛️ Back to the hall</button></div>`;
   if (name === 'study') {
-    $('#panel').innerHTML = `<div class="k">🖋️ The author's study <button class="hear" id="hear">🎙️ Hear the author</button></div>${AUTH.photo ? `<img class="ph" src="${esc(AUTH.photo)}" alt="${esc(AUTHOR)}">` : ''}<h1>${esc(AUTHOR)}</h1><p class="sub">Author of every book in this library</p>
+    $('#panel').innerHTML = `<button class="px" data-hall title="Close and go back to the hall" aria-label="Close and go back to the hall">✕</button><div class="k">🖋️ The author's study <button class="hear" id="hear">🎙️ Hear the author</button></div>${AUTH.photo ? `<img class="ph" src="${esc(AUTH.photo)}" alt="${esc(AUTHOR)}">` : ''}<h1>${esc(AUTHOR)}</h1><p class="sub">Author of every book in this library</p>
       ${(AUTH.bio || []).map(p => `<p class="bl">${esc(p)}</p>`).join('')}<p class="bl">Every book in this library began at a desk like this one: with prayer, with study, and with a desire to see God's people grow in the Word and live it at home, in church and at work. Each book is written to be practised, not only read, with real people, real decisions and practical steps in every chapter.</p>
       <div class="shelf">${BOOKS.map((b, i) => `<a href="#" data-i="${i}"><span style="font-size:20px">${b.emoji}</span><b>${esc(b.short)}</b><span>${isOpen(b) ? 'Open now' : 'Opens 31 Dec'}</span></a>`).join('')}</div>
       <p class="prog">🙏🏾 Thank you for reading. May the word you find here bear fruit in your life.</p>${close}`;
@@ -193,7 +199,7 @@ function paintStation(name) {
   } else if (name === 'bible') {
     let bp = null; try { bp = (JSON.parse(localStorage.getItem('onni-bible')) || {}).pos; } catch (e) { }
     const VER = [['KJV', 'King James Version'], ['NHEB', 'New Heart English Bible'], ['BSB', 'Berean Standard Bible'], ['ASV', 'American Standard Version'], ['UKJV', 'Updated King James'], ['Webster', "Webster's Bible"], ['YLT', "Young's Literal"], ['BBE', 'Bible in Basic English'], ['Darby', 'Darby Translation']];
-    $('#panel').innerHTML = `<div class="k">📜 The Holy Bible${GUIDE.bible ? ' <button class="hear" id="hear">🎙️ Hear it</button>' : ''}</div><h1>The Holy Bible</h1><p class="sub">Sixty-six books in nine versions</p>
+    $('#panel').innerHTML = `<button class="px" data-hall title="Close and go back to the hall" aria-label="Close and go back to the hall">✕</button><div class="k">📜 The Holy Bible${GUIDE.bible ? ' <button class="hear" id="hear">🎙️ Hear it</button>' : ''}</div><h1>The Holy Bible</h1><p class="sub">Sixty-six books in nine versions</p>
       <p class="bl">The Word that every book in this library opens. Read it chapter by chapter, compare versions side by side, mark the verses that speak to you and listen to it read aloud with sound and light.</p>
       <div class="acts"><a class="btn main" href="bible/${bp ? '#' + bp.b + '-' + bp.c : '#home'}" id="go">${bp ? '▶ Continue reading' : '📖 Open the Bible'}</a><div class="row"><a class="btn" href="bible/#19-23">🎶 Psalm 23</a><a class="btn" href="bible/#43-1">✝️ The Gospel of John</a></div></div>
       <div class="shelf">${VER.map(v => `<a href="bible/#home" data-ver="${v[0]}"><span style="font-size:20px">📖</span><b>${v[0]}</b><span>${esc(v[1])}</span></a>`).join('')}</div>${close}`;
@@ -201,19 +207,19 @@ function paintStation(name) {
     const hb = $('#hear'); if (hb) hb.onclick = () => speak('bible', true);
   } else if (name === 'hymns') {
     let hr = []; try { hr = (JSON.parse(localStorage.getItem('onni-hymns')) || {}).recent || []; } catch (e) { }
-    $('#panel').innerHTML = `<div class="k">🎶 The Hymn Book</div><h1>The Hymn Book</h1><p class="sub">2,783 hymns in five hymn books</p>
+    $('#panel').innerHTML = `<button class="px" data-hall title="Close and go back to the hall" aria-label="Close and go back to the hall">✕</button><div class="k">🎶 The Hymn Book</div><h1>The Hymn Book</h1><p class="sub">2,783 hymns in five hymn books</p>
       <p class="bl">The Celestial Church of Christ hymns in Yoruba and English, classic hymns of the church, historic hymns of the ages, Echoes of Grace, and Sankey's Sacred Songs and Solos. Let the pipe organ, piano, strings, brass, harp or choir play every part while the words light up as you sing along.</p>
       <div class="acts"><a class="btn main" href="hymns/${hr.length ? '#' + (typeof hr[0] === 'number' ? 'classic-' + hr[0] : hr[0]) : '#home'}">${hr.length ? '▶ Back to your last hymn' : '🎶 Open the Hymn Book'}</a></div>
       <div class="shelf">${[['✝️', 'Celestial hymns', 'cel', '555 hymns · Yorùbá / English'], ['⛪', 'Classic Hymns', 'classic', '289 hymns'], ['🕯️', 'Hymns of the Ages', 'ages', '375 hymns'], ['🕊️', 'Echoes of Grace', 'eog', '364 hymns'], ['📖', 'Sacred Songs and Solos', 'sss', '1,200 hymns']].map(g => `<a href="hymns/#${g[2]}"><span style="font-size:20px">${g[0]}</span><b>${g[1]}</b><span>${g[3]}</span></a>`).join('')}</div>${close}`;
   } else {
     const on = data.progress && data.progress.notify;
-    $('#panel').innerHTML = `<div class="k">🔮 Coming soon <button class="hear" id="hear">🎙️ Hear it</button></div><h1>More books are on their way</h1><p class="sub">The next titles appear on this shelf first.</p>
+    $('#panel').innerHTML = `<button class="px" data-hall title="Close and go back to the hall" aria-label="Close and go back to the hall">✕</button><div class="k">🔮 Coming soon <button class="hear" id="hear">🎙️ Hear it</button></div><h1>More books are on their way</h1><p class="sub">The next titles appear on this shelf first.</p>
       <p class="bl">New books from ${esc(AUTHOR)} will open here, each with its own world to step into. Readers on the list hear first, the moment a new book opens.</p>${UPCOMING.length ? `<div class="shelf">${UPCOMING.map(u => `<a href="#" onclick="return false"><span style="font-size:20px">${u.emoji || '📘'}</span><b>${esc(u.title)}</b><span>${esc(u.sub || 'Coming soon')}</span></a>`).join('')}</div>` : ''}
       <div class="acts">${on ? '<div class="msg">✅ You are on the list. We will let you know when the next book opens.</div>' : `<button class="btn main" id="notify">🔔 Tell me when the next book opens</button>`}</div>${close}`;
     $('#hear').onclick = () => speak('soon', true);
     const n = $('#notify'); if (n) n.onclick = async () => { if (!user) return openAuth('up'); try { await db.collection('users').doc(user.uid).set({ progress: { notify: true }, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }); data.progress = Object.assign({}, data.progress, { notify: true }); paintStation('soon'); toast('🔔 You are on the list'); } catch (e) { toast('Could not save that just now. Please try again.'); } };
   }
-  $('#sback').onclick = () => leaveStation();
+  $('#sback').onclick = toHall;
 }
 
 /* ---------- the guided tour ---------- */
@@ -241,15 +247,15 @@ $('#tourX').onclick = endTour;
 
 /* ---------- modal: account, journey, music, daily wisdom ---------- */
 let tab = 'up', after = -1, modalKind = '';
-function openModal(kind) { modalKind = kind; $('#modal').classList.add('on'); }
+function openModal(kind) { modalKind = kind; $('#modal').classList.add('on'); if (!pushedModal) { history.pushState({ lib: 'modal' }, '', location.href); pushedModal = true; } }
 function openAuth(t, i = -1) { tab = t; after = i; openModal('acc'); paintModal(); }
-function closeModal() { $('#modal').classList.remove('on'); modalKind = ''; }
+function closeModal(fromPop) { if (pushedModal && fromPop !== true) { history.back(); return; } pushedModal = false; $('#modal').classList.remove('on'); modalKind = ''; }
 const friendly = e => { const c = (e && e.code) || ''; return { 'auth/email-already-in-use': 'That email already has an account. Choose "Sign in" instead.', 'auth/invalid-email': 'That email address does not look right.', 'auth/weak-password': 'Please use at least 6 characters for your password.', 'auth/wrong-password': 'Email or password is not correct.', 'auth/invalid-credential': 'Email or password is not correct.', 'auth/invalid-login-credentials': 'Email or password is not correct.', 'auth/user-not-found': 'Email or password is not correct.', 'auth/too-many-requests': 'Too many attempts. Please wait a few minutes and try again.', 'auth/network-request-failed': 'No connection. Check your internet and try again.' }[c] || (e && e.message) || 'Something went wrong. Please try again.'; };
 function paintModal(msg, bad) {
   const box = $('#mbox'), note = msg ? `<div class="msg${bad ? ' err' : ''}" role="status">${esc(msg)}</div>` : '';
   if (user) {
     const J = journey(), first = profile && profile.name ? profile.name.split(' ')[0] : '';
-    box.innerHTML = `<button class="x" aria-label="Close" id="mx">×</button><h2 id="mTitle">Welcome back${first ? ', ' + esc(first) : ''} 👋</h2><p class="lead">Signed in as ${esc(user.email)}. Every book opens for you on this device and remembers where you stopped.</p>${note}
+    box.innerHTML = `<button class="x" aria-label="Close" id="mx">✕ Close</button><h2 id="mTitle">Welcome back${first ? ', ' + esc(first) : ''} 👋</h2><p class="lead">Signed in as ${esc(user.email)}. Every book opens for you on this device and remembers where you stopped.</p>${note}
       <div class="jr"><div class="lv"><span class="big">${J.level[2]}</span><div><small>Level ${J.li + 1}</small><b>${J.level[1]}</b><span>${J.xp} XP${J.next ? ` · ${J.next[0] - J.xp} to ${J.next[1]}` : ' · highest level'}</span></div></div>
         <div class="bar"><i style="width:${J.pct}%"></i></div>
         <div class="stats"><div><b>${J.total}</b><span>chapters</span></div><div><b>${J.streak}🔥</b><span>day streak</span></div><div><b>${J.days}</b><span>reading days</span></div><div><b>${J.finished}</b><span>books finished</span></div></div>
@@ -263,7 +269,7 @@ function paintModal(msg, bad) {
     wireInstall();
   } else {
     const f = (id, l, type, ex = '') => `<label for="${id}">${l}<input id="${id}" type="${type}" ${ex}></label>`;
-    box.innerHTML = `<button class="x" aria-label="Close" id="mx">×</button><h2 id="mTitle">One account, every book 📚</h2><p class="lead">Sign up once. After that, this device keeps you signed in for every book in ${NAME}, each book opens where you stopped, and your reading journey begins.</p>
+    box.innerHTML = `<button class="x" aria-label="Close" id="mx">✕ Close</button><h2 id="mTitle">One account, every book 📚</h2><p class="lead">Sign up once. After that, this device keeps you signed in for every book in ${NAME}, each book opens where you stopped, and your reading journey begins.</p>
       <div class="tabs" role="tablist"><button role="tab" aria-selected="${tab === 'up'}" data-t="up">Create account</button><button role="tab" aria-selected="${tab === 'in'}" data-t="in">Sign in</button></div>${note}
       ${tab === 'in' ? `<form id="fIn">${f('inE', 'Email', 'email', 'autocomplete="email" required')}${f('inP', 'Password', 'password', 'autocomplete="current-password" required')}<button class="btn main">Sign in</button><button type="button" class="link" id="forgot">Forgot your password?</button></form>`
       : `<form id="fUp">${f('upN', 'Full name', 'text', 'autocomplete="name" maxlength="80" required')}${f('upE', 'Email', 'email', 'autocomplete="email" required')}${f('upP', 'Password (at least 6 characters)', 'password', 'autocomplete="new-password" minlength="6" required')}
@@ -283,7 +289,7 @@ function paintModal(msg, bad) {
 }
 function done() { closeModal(); toast('You are in ✨ Every book is now open for you.'); const i = after; after = -1; setTimeout(() => { if (i >= 0) { if (cur === i && document.body.classList.contains('space')) paintPanel(i); else choose(i); } }, 400); }
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
-addEventListener('keydown', e => { if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && cur >= 0 && document.body.classList.contains('space') && !e.target.closest('input,textarea,select,[contenteditable]') && !$('#modal').classList.contains('on')) { hop(e.key === 'ArrowRight' ? 1 : -1); return; } if (e.key === 'Escape') { if ($('#modal').classList.contains('on')) closeModal(); else if (touring) endTour(); else if (station) leaveStation(); else if (document.body.classList.contains('space')) back(); } });
+addEventListener('keydown', e => { if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && cur >= 0 && document.body.classList.contains('space') && !e.target.closest('input,textarea,select,[contenteditable]') && !$('#modal').classList.contains('on')) { hop(e.key === 'ArrowRight' ? 1 : -1); return; } if (e.key === 'Escape') { if ($('#modal').classList.contains('on')) closeModal(); else if (touring) endTour(); else if (station || document.body.classList.contains('space')) toHall(); } });
 $('#acc').onclick = () => openAuth(user ? 'in' : 'up');
 let tt = null; function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 3200); }
 
@@ -291,7 +297,7 @@ let tt = null; function toast(t) { const el = $('#toast'); el.textContent = t; e
 function paintNow() { const n = $('#now'); if (n) n.textContent = sound.on ? '♪ ' + sound.styleName : ''; }
 function paintMusic() {
   const P = sound.pref, chip = (on, attrs, inner) => `<button class="mc${on ? ' on' : ''}" ${attrs}>${inner}</button>`;
-  $('#mbox').innerHTML = `<button class="x" aria-label="Close" id="mx">×</button><h2 id="mTitle">🎵 Music of the library</h2><p class="lead">Every note is played live on your device. Choose how the library sounds.</p>
+  $('#mbox').innerHTML = `<button class="x" aria-label="Close" id="mx">✕ Close</button><h2 id="mTitle">🎵 Music of the library</h2><p class="lead">Every note is played live on your device. Choose how the library sounds.</p>
     <div class="tabs" role="tablist">${[['world', '🌍 Each world'], ['collection', '🎼 Collections'], ['solo', '🎻 Solo']].map(([k, l]) => `<button role="tab" aria-selected="${P.mode === k}" data-m="${k}">${l}</button>`).join('')}</div>
     ${P.mode === 'world' ? `<p class="lead">Each world has its own score, and the music changes as you move between them:</p><div class="mgrid">${Object.entries(WORLD_STYLE).map(([w, s]) => `<div class="mc static"><i>${STYLES[s].emoji}</i><span>${STYLES[s].name}<small>${w === 'shop' ? 'The great hall' : BOOKS.find(b => b.theme === w).short}</small></span></div>`).join('')}</div>` : ''}
     ${P.mode === 'collection' ? `<div class="mgrid">${COLLECTIONS.map(c => chip(P.col === c, `data-col="${c}"`, `<i>${STYLES[c].emoji}</i><span>${STYLES[c].name}<small>${STYLES[c].ins.map(n => INSTRUMENTS[n].emoji).join(' ')}</small></span>`)).join('')}</div>` : ''}
@@ -325,7 +331,7 @@ let wIx = null;
 const todayIx = () => Math.floor(now() / 864e5) % WISDOM.length;
 function paintToday() {
   if (wIx == null) wIx = todayIx(); const w = WISDOM[wIx], b = BOOKS.find(x => x.id === w.b), line = w.b === 'kp' ? 'From the chapter "' + w.c + '"' : w.t;
-  $('#mbox').innerHTML = `<button class="x" aria-label="Close" id="mx">×</button><div class="k gold">✨ ${wIx === todayIx() ? "Today's word" : 'A word from the library'} · ${new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+  $('#mbox').innerHTML = `<button class="x" aria-label="Close" id="mx">✕ Close</button><div class="k gold">✨ ${wIx === todayIx() ? "Today's word" : 'A word from the library'} · ${new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
     <blockquote class="wq">“${esc(w.v)}”<cite>${esc(w.r)}</cite></blockquote><p class="wl">${esc(line)}</p><p class="lead">${b.emoji} ${esc(b.short)} · ${esc(w.c)}</p>
     <div class="acts"><a class="btn main" id="wRead" href="${esc(b.url + '#' + w.h)}">📖 Read this chapter</a><div class="row"><button class="btn" id="wShare">📤 Share as image</button><button class="btn" id="wNext">🔀 Another word</button></div></div>`;
   $('#mx').onclick = closeModal; $('#wNext').onclick = () => { wIx = Math.floor(Math.random() * WISDOM.length); paintToday(); };
@@ -387,7 +393,7 @@ async function start() {
   try { await Promise.race([document.fonts.load('800 40px Fraunces'), new Promise(r => setTimeout(r, 1500))]); await document.fonts.load('italic 400 20px Fraunces').catch(() => {}); } catch (e) {}
   try {
     world = mod.createWorld($('#c'), BOOKS, AUTHOR, {
-      onPick: i => { if (!touring) choose(i); }, onStation: s => { if (!touring) goStation(s); },
+      onPick: i => { if (!touring) nav(i); }, onStation: s => { if (!touring) nav(s); },
       onHover: h => { document.querySelectorAll('.lbl').forEach((l, i) => l.classList.toggle('hv', i === h)); if (h >= 0) sound.tap(); },
       onFrame: pts => { // labels float over the 3D hall; they are hidden on small screens, so nothing is done there
         if (!LBL.on) return; if (!LBL.els || LBL.els.length !== pts.length) LBL.els = [...document.querySelectorAll('.lbl')].map(el => ({ el, x: -1, y: -1, o: -1 }));

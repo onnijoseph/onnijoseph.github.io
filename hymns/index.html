@@ -78,6 +78,13 @@ body.playing .glow{opacity:1;animation:breathe 4s ease-in-out infinite}@keyframe
 @media(max-width:560px){.brand span{display:none}.pb{min-height:40px;min-width:40px;padding:0 9px}.pb.main{min-width:96px}.pinfo{width:100%;margin:0}.player input[type=range]{width:70px}}
 @media(prefers-reduced-motion:reduce){body.playing .glow{animation:none}}
 @media print{.top,.player,.pager,.ra-ui,.glow{display:none!important}}
+.top{flex-wrap:wrap}
+.crumbs{flex-basis:100%;min-width:0;max-width:100%;display:flex;align-items:center;gap:8px;margin:2px 0 -2px;padding-top:6px;border-top:1px solid var(--line)}
+.crumbs .nbk,.crumbs .ncl{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:var(--card);font:800 14.5px var(--sans);text-decoration:none;color:inherit}
+.crumbs .nbk{background:var(--gold,#c99a2e);border-color:transparent;color:#1d1206}
+.crumbs .tr{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 13px var(--sans);opacity:.85}
+.crumbs .tr a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor}.crumbs .tr b{font-weight:800}
+@media(max-width:420px){.crumbs .tr{font-size:12px}.crumbs .nbk,.crumbs .ncl{padding:0 12px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -85,8 +92,8 @@ body.playing .glow{opacity:1;animation:breathe 4s ease-in-out infinite}@keyframe
   <a class="brand" href="#home"><i>🎶</i><span>Hymn Book</span></a>
   <button class="tb" id="fsBtn" aria-label="Text size">Aa</button>
   <button class="tb" id="thBtn" aria-label="Light or dark">🌙</button>
-  <a class="tb" href="../bible/" title="The Holy Bible" aria-label="The Holy Bible">📜</a>
-  <a class="tb" href="../" title="Back to The Living Library" aria-label="Back to The Living Library">🏛️</a>
+  <a class="tb" href="../bible/" title="Open the Holy Bible" aria-label="Open the Holy Bible">📜 Bible</a>
+  <nav class="crumbs" id="crumbs" aria-label="Where you are"></nav>
 </header>
 <div class="glow" aria-hidden="true"></div>
 <main class="wrap" id="main"></main>
@@ -124,10 +131,15 @@ const RSV = (c, q) => { q = String(q).trim(); return CC(c).bi && /^\d+$/.test(q)
 const celView = h => { const want = EN() ? 'en' : 'yo', x = h[want] || h.yo || h.en; return { n: h.n, t: x.t, f: x.f, cat: x.cat, st: x.st, a: '', c: '', tune: '', lang: h[want] ? want : (h.yo ? 'yo' : 'en'), has: { yo: !!h.yo, en: !!h.en }, tr: x.tr || '' }; };
 const langBar = (has) => `<div class="lang ra-skip" id="hl" role="group" aria-label="Language"><button data-l="Yoruba" aria-pressed="${!EN()}" ${has && !has.yo ? 'disabled' : ''}>Yorùbá</button><button data-l="English" aria-pressed="${EN()}" ${has && !has.en ? 'disabled' : ''}>English</button></div>`;
 const bindLang = () => { const el = $('#hl'); if (el) el.onclick = e => { const b = e.target.closest('[data-l]'); if (!b || b.disabled) return; st.ccl = b.dataset.l; save(); route(); }; };
+function crumbs(back, trail) { const c = document.getElementById('crumbs'); if (!c) return;
+  c.innerHTML = `<a class="nbk" href="${back[0]}" title="Back to ${esc(back[1])}" aria-label="Back to ${esc(back[1])}">← Back</a><span class="tr">${trail.map((t, i) => i < trail.length - 1 ? `<a href="${t[1]}">${esc(t[0])}</a>` : `<b aria-current="page">${esc(t[0])}</b>`).join(' › ')}</span><a class="ncl" href="../" title="Close and go back to the library" aria-label="Close and go back to the library">✕ Close</a>`; }
 function route() { stopTune(); pass = 0; let h = location.hash.slice(1);
   const old = h.match(/^ccc(y|e)(?:-(\d+))?$/); if (old) { st.ccl = old[1] === 'e' ? 'English' : 'Yoruba'; save(); location.replace('#cel' + (old[2] ? '-' + old[2] : '')); return; }
   const m = h.match(/^(\w+)-(\d+)$/);
-  if (m && CC(m[1])) return hymn(m[1], +m[2]); if (CC(h)) return coll(h); if (h === 'ccc') { location.replace('#cel'); return; } return home(); }
+  const L = ['🏛️ Library', '../'], HB = ['🎶 Hymn Book', '#home'];
+  if (m && CC(m[1])) { const C = CC(m[1]); crumbs(['#' + m[1], C.name], [L, HB, [C.e + ' ' + C.name, '#' + m[1]], ['Hymn ' + m[2]]]); return hymn(m[1], +m[2]); }
+  if (CC(h)) { crumbs(['#home', 'the Hymn Book'], [L, HB, [CC(h).e + ' ' + CC(h).name]]); return coll(h); }
+  if (h === 'ccc') { location.replace('#cel'); return; } crumbs(['../', 'the library'], [L, ['🎶 Hymn Book']]); return home(); }
 const row = (c, h) => { if (c === 'cel') h = celRow(h); return row0(c, h); };
 const row0 = (c, h) => `<a href="#${c}-${h.n}"><span class="n">${h.n}</span><span style="flex:1"><b>${esc(h.t)}${h.mus ? '<i class="mus" title="Plays with music">🎵</i>' : ''}</b><span>${esc(h.f !== h.t ? h.f : (h.a || h.cat || ''))}</span></span></a>`;
 async function home() {
@@ -286,6 +298,7 @@ function pauseTune() { const k = pass; stopTune(); pass = k; toast('⏸ Paused. 
 function paintBtn() { const b = $('#play'); if (b) b.textContent = playing ? '⏸ Pause' : (pass > 0 ? '▶ Stanza ' + (pass + 1) : '▶ Play'); }
 document.addEventListener('click', e => { if (e.target.closest('.ra-fab')) stopTune(); });
 addEventListener('hashchange', () => { filt.q = ''; route(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !e.target.closest('input,textarea,select')) { const b = document.querySelector('#crumbs .nbk'); if (b) location.href = b.href; } });
 addEventListener('pagehide', () => stopTune());
 route();
 </script>
