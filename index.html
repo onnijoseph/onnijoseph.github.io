@@ -69,7 +69,7 @@ body.station #labels{opacity:0;pointer-events:none}
 .hear{margin-left:8px;border:1px solid var(--line);background:rgba(255,255,255,.08);border-radius:999px;font:700 11px var(--sans);letter-spacing:.04em;text-transform:none;padding:4px 10px;min-height:28px;color:var(--ink)}
 #sub{position:fixed;left:50%;bottom:max(150px,calc(env(safe-area-inset-bottom) + 150px));transform:translate(-50%,20px);z-index:35;width:min(720px,calc(100vw - 24px));padding:12px 44px 12px 16px;border-radius:18px;opacity:0;pointer-events:none;transition:.4s;text-align:center;background:rgba(10,6,3,.78)}
 #sub.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-body.space #sub,body.station #sub{bottom:auto;top:max(80px,env(safe-area-inset-top));}
+body.space #sub,body.station #sub{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 110px);}
 #sub .tag{display:block;font:700 10px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:4px}
 #sub p{margin:0;font:italic 400 clamp(16px,2.2vw,20px)/1.4 var(--display);min-height:1.4em}
 #subX{position:absolute;right:6px;top:6px;border:0;background:none;font-size:16px;min-width:36px;min-height:36px}
@@ -118,7 +118,13 @@ img.ph{display:block;width:96px;height:96px;object-fit:cover;border-radius:50%;b
 #door small{display:block;margin-top:14px;font:600 12px var(--sans);color:rgba(255,248,236,.6)}
 /* flash */
 #flash{position:fixed;inset:0;z-index:25;pointer-events:none;opacity:0;transition:opacity .55s;background:#fff6e0}
-#flash.on{opacity:1}
+#flash.on{opacity:1}#flash.q{transition-duration:.28s}
+#qbar{position:fixed;z-index:16;left:0;right:0;top:calc(max(12px,env(safe-area-inset-top)) + 58px);display:flex;gap:6px;overflow-x:auto;padding:4px max(14px,env(safe-area-inset-left)) 6px;scrollbar-width:none;scroll-behavior:smooth;opacity:0;transform:translateY(-8px);pointer-events:none;transition:opacity .35s,transform .35s;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 26px),transparent)}
+#qbar::-webkit-scrollbar{display:none}#qbar>:first-child{margin-left:auto}#qbar>:last-child{margin-right:auto}
+body.space #qbar,body.station #qbar{opacity:1;transform:none;pointer-events:auto}body.touring #qbar,body.intro #qbar{opacity:0;pointer-events:none}
+#qbar button{flex:none;min-height:38px;padding:0 13px;border-radius:999px;font:700 13px var(--sans);color:var(--ink);white-space:nowrap;display:inline-flex;align-items:center;gap:6px;cursor:pointer;touch-action:manipulation}
+#qbar button.on{background:var(--gold);color:#2a1a0c;border-color:var(--gold)}
+a.tb{color:inherit;text-decoration:none}
 /* modal */
 #modal{position:fixed;inset:0;z-index:40;display:none;place-items:center;padding:18px;background:rgba(5,3,2,.6)}
 #modal.on{display:grid}
@@ -146,7 +152,7 @@ body.flat #flat{display:block}body.flat #c,body.flat #dock,body.flat #labels{dis
 @media(max-width:640px){
   .lg{display:none}.sm{display:inline}
   #top{gap:6px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left))}
-  .brand{gap:8px;min-width:0}.brand .mk{width:32px;height:32px;border-radius:10px;font-size:17px;flex:none}.brand b{font-size:15px;white-space:nowrap}
+  .brand{gap:8px;min-width:0}.brand .mk{width:32px;height:32px;border-radius:10px;font-size:17px;flex:none}.brand b{font-size:15px;white-space:nowrap}.brand>span:last-child{min-width:0}
   .tb{min-height:38px;min-width:38px;padding:0 10px;font-size:13px}#inst,#snd{display:none}
   #dock{gap:8px;padding-top:8px}
   .chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;width:100%;overflow:visible}
@@ -164,9 +170,11 @@ body.flat #flat{display:block}body.flat #c,body.flat #dock,body.flat #labels{dis
   #top{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:6px}.brand .mk{width:32px;height:32px;font-size:17px}.brand b{font-size:16px;white-space:nowrap}.tb{min-height:38px;min-width:38px;padding:0 12px;font-size:13px}
   .chip{font-size:12px;padding:3px 12px 3px 4px}.chip small{font-size:9.5px}
   .hint,#cont{display:none}#dock{gap:6px;padding-top:4px}.chip{min-height:38px;padding:3px 12px 3px 4px}.chip i{width:28px;height:28px}.hb{min-height:34px}
-  #panel{max-height:calc(100vh - 70px);top:60px;bottom:auto;padding:14px 18px}#panel p.bl{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}#panel ul{display:none}#panel h1{font-size:24px}
+  #qbar{top:calc(max(8px,env(safe-area-inset-top)) + 46px)}#panel{max-height:calc(100vh - 112px);top:104px;bottom:auto;padding:14px 18px}#panel p.bl{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}#panel ul{display:none}#panel h1{font-size:24px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(min-width:641px){body.space:not(.touring) #sub,body.station:not(.touring) #sub{left:auto;right:max(18px,env(safe-area-inset-right));width:max(240px,min(460px,calc(100vw - 520px)));transform:translate(0,20px)}body.space:not(.touring) #sub.on,body.station:not(.touring) #sub.on{transform:none}}
+@media(max-width:460px){.brand b{white-space:normal;line-height:1.08;display:block;max-width:5.6em}}
 #vig{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(8,4,2,.55) 100%)}
 body.flat #vig{display:none}
 .hb.gold-b{border-color:rgba(243,220,154,.55);color:var(--gold)}
@@ -195,6 +203,7 @@ body.imm #top,body.imm #dock,body.imm #labels,body.imm #panel,body.imm #sub{opac
 <header id="top">
   <a class="brand" href="./" aria-label="The Living Library, home"><span class="mk" aria-hidden="true">📚</span><span><b>The Living Library</b><small>Books by Engr. (Dr.) Joseph Yusuf ONNI</small></span></a>
   <button class="tb glass" id="inst" hidden title="Install the app">📲<span class="tl">Install</span></button>
+  <a class="tb glass" id="hymQ" href="hymns/" title="Hymn Book">🎶<span class="tl">Hymns</span></a>
   <button class="tb glass" id="today" title="Today's word">✨<span class="tl">Today</span></button>
   <button class="tb glass" id="mus" title="Music">🎵<span class="tl">Music</span><span id="now" class="now"></span></button>
   <button class="tb glass" id="snd" aria-pressed="true" title="Sound on or off">🔊</button>
@@ -208,6 +217,7 @@ body.imm #top,body.imm #dock,body.imm #labels,body.imm #panel,body.imm #sub{opac
   <div class="hall"><button class="hb glass" id="tourBtn">🎙️ <span class="lg">Take the tour</span><span class="sm">Tour</span></button><button class="hb glass" data-st="study">🖋️ <span class="lg">Author's study</span><span class="sm">Study</span></button><button class="hb glass" data-st="soon">🔮 <span class="lg">Coming soon</span><span class="sm">Soon</span></button><button class="hb glass" data-st="bible">📜 <span class="lg">Holy Bible</span><span class="sm">Bible</span></button><button class="hb glass" data-st="hymns">🎶 <span class="lg">Hymn Book</span><span class="sm">Hymns</span></button><button class="hb glass gold-b" id="immBtn">🥽 <span class="lg">Step inside</span><span class="sm">Inside</span></button><button class="hb glass gold-b" id="vrBtn" hidden>🕶️ <span class="lg">VR headset</span><span class="sm">VR</span></button></div>
   <div class="hint" id="hint"><span class="lg">Drag to look around · Tap a glowing book to step inside</span><span class="sm">Tap a book to step inside · Drag to look around</span></div>
 </nav>
+<nav id="qbar" aria-label="Move between the shelves"></nav>
 <section id="panel" class="glass" aria-live="polite"></section>
 <div id="door"><div class="card">
   <div class="mk" aria-hidden="true">📚</div>

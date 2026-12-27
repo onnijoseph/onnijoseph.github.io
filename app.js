@@ -23,7 +23,8 @@ async function goImmersive() {
   try { if (document.documentElement.requestFullscreen && matchMedia('(pointer:coarse)').matches) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { }
   world.immersive(true);
 }
-let world = null, cur = -1, station = null, user = null, profile = null, data = {}, busy = false;
+let world = null, cur = -1, station = null, user = null, profile = null, data = {}, busy = false, pending = null;
+function free() { busy = false; if (pending !== null) { const t = pending; pending = null; setTimeout(() => nav(t), 0); } }
 
 /* ---------- reading positions and reading days (kept on this device and in the account) ---------- */
 const localPos = id => { try { return JSON.parse(localStorage.getItem('onni-pos-' + id)) || null; } catch (e) { return null; } };
@@ -92,8 +93,43 @@ function paintDock() {
   const L = latest(), c = $('#cont');
   if (L) { c.classList.add('on'); c.href = enterUrl(L.b); c.querySelector('b').textContent = `${L.b.short}${L.p.l ? ' · ' + L.p.l : ''}`; } else c.classList.remove('on');
 }
-document.addEventListener('click', e => { const t = e.target.closest('[data-i]'); if (t && !busy && !touring) { choose(+t.dataset.i); return; } const s = e.target.closest('[data-st]'); if (s && !busy && !touring) goStation(s.dataset.st); });
+document.addEventListener('click', e => { const t = e.target.closest('[data-i],[data-st],[data-go]'); if (!t || touring) return; if (t.tagName === 'A') e.preventDefault(); nav(t.dataset.i != null ? +t.dataset.i : t.dataset.st || t.dataset.go); });
+/* one way to move anywhere: books, stations or the hall. Taps made while moving are kept and run next. */
+function nav(t) {
+  if (touring) return; if (busy) { pending = t; return; }
+  const inSpace = document.body.classList.contains('space') && cur >= 0;
+  if (typeof t === 'number') { if (inSpace) { if (t !== cur) jumpBook(t); } else if (station) jumpBook(t); else choose(t); return; }
+  if (t === 'hall') { if (inSpace) back(); else if (station) { leaveStation(); paintBar(); } return; }
+  if (t === station) return; if (inSpace) jumpStation(t); else goStation(t);
+}
+function jumpBook(n) {
+  stopSpeak(); const b = BOOKS[n]; if (station) leaveStation(true);
+  if (!world) { cur = n; document.body.classList.add('space'); paintPanel(n); paintBar(); return; }
+  busy = true; sound.tap(); navigator.vibrate && navigator.vibrate(10); $('#flash').classList.add('q'); flash(true, b.cover[2]);
+  setTimeout(() => { cur = n; history.replaceState(null, '', '#' + b.id); world.enterSpace(b.id, b.theme === 'candles' || b.theme === 'kingdom' || b.theme === 'throne' ? 0.85 : 0.55); sound.mood(b.theme); paintNow();
+    document.body.classList.remove('intro'); document.body.classList.add('space'); paintPanel(n); paintBar(); flash(false); setTimeout(() => $('#flash').classList.remove('q'), 320); free();
+    if (!spokenOnce.has(b.id)) { spokenOnce.add(b.id); speak(vkey(b)); } }, 300);
+}
+function jumpStation(name) {
+  stopSpeak(); busy = true; sound.tap(); navigator.vibrate && navigator.vibrate(10); $('#flash').classList.add('q'); flash(true, '#1a120c');
+  setTimeout(() => { cur = -1; history.replaceState(null, '', location.pathname); document.body.classList.remove('space'); sound.mood('shop'); paintNow(); paintDock();
+    station = name; document.body.classList.add('station'); paintStation(name); paintBar(); if (world) world.toStation(name); flash(false); setTimeout(() => $('#flash').classList.remove('q'), 320); free();
+    if (!spokenOnce.has(name)) { spokenOnce.add(name); speak(name); } }, 300);
+}
+/* the shelf bar: every book and station, always in reach inside a book or a station */
+const STN = [['bible', '📜', 'Bible'], ['hymns', '🎶', 'Hymns'], ['study', '🖋️', 'Author'], ['soon', '🔮', 'Soon']];
+function paintBar() {
+  const q = $('#qbar'); if (!q) return; const inSpace = document.body.classList.contains('space') && cur >= 0;
+  q.innerHTML = `<button data-go="hall" class="glass">🏛️ Hall</button>` + BOOKS.map((b, i) => `<button data-i="${i}" class="glass${inSpace && i === cur ? ' on' : ''}"${inSpace && i === cur ? ' aria-current="true"' : ''}>${b.emoji} ${esc(b.short)}</button>`).join('')
+    + STN.map(([k, e, l]) => `<button data-st="${k}" class="glass${station === k ? ' on' : ''}"${station === k ? ' aria-current="true"' : ''}>${e} ${l}</button>`).join('');
+  const on = q.querySelector('.on'); if (on) q.scrollLeft = on.offsetLeft - (q.clientWidth - on.offsetWidth) / 2;
+}
 $('#cont').onclick = e => { e.preventDefault(); leave($('#cont').href); };
+{ let sw0 = null; const pn = $('#panel');
+  pn.addEventListener('touchstart', e => { const t = e.touches[0]; sw0 = { x: t.clientX, y: t.clientY }; }, { passive: true });
+  pn.addEventListener('touchend', e => { if (!sw0) return; const t = e.changedTouches[0], dx = t.clientX - sw0.x, dy = t.clientY - sw0.y; sw0 = null;
+    if (cur >= 0 && document.body.classList.contains('space') && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) hop(dx < 0 ? 1 : -1); }, { passive: true }); }
+$('#hymQ').onclick = e => { e.preventDefault(); let hr = []; try { hr = (JSON.parse(localStorage.getItem('onni-hymns')) || {}).recent || []; } catch (x) { } leave('hymns/' + (hr.length ? '#' + (typeof hr[0] === 'number' ? 'classic-' + hr[0] : hr[0]) : '#home')); };
 
 /* ---------- the book space panel ---------- */
 let cdTimer = null;
@@ -125,26 +161,26 @@ function choose(i, quiet) {
     if (station) leaveStation(true);
     history.replaceState(null, '', '#' + b.id);
     const arrive = () => { if (!quiet && !spokenOnce.has(b.id)) { spokenOnce.add(b.id); speak(vkey(b)); } res(); };
-    if (!world) { document.body.classList.add('space'); paintPanel(i); busy = false; arrive(); return; }
-    world.focus(i, () => { flash(true, b.cover[2]); sound.open(); setTimeout(() => { world.enterSpace(b.id, b.theme === 'candles' || b.theme === 'kingdom' || b.theme === 'throne' ? 0.85 : 0.55); sound.mood(b.theme); paintNow(); document.body.classList.remove('intro'); document.body.classList.add('space'); paintPanel(i); flash(false); busy = false; arrive(); }, 600); });
+    if (!world) { document.body.classList.add('space'); paintPanel(i); paintBar(); free(); arrive(); return; }
+    world.focus(i, () => { flash(true, b.cover[2]); sound.open(); setTimeout(() => { world.enterSpace(b.id, b.theme === 'candles' || b.theme === 'kingdom' || b.theme === 'throne' ? 0.85 : 0.55); sound.mood(b.theme); paintNow(); document.body.classList.remove('intro'); document.body.classList.add('space'); paintPanel(i); paintBar(); flash(false); free(); arrive(); }, 450); });
   });
 }
 function back() {
   return new Promise(res => {
     if (busy || cur < 0) return res(); busy = true; stopSpeak(); flash(true, '#1a120c'); sound.mood('shop'); paintNow(); history.replaceState(null, '', location.pathname);
-    setTimeout(() => { document.body.classList.remove('space'); flash(false); const c = cur; cur = -1; paintDock(); if (world) world.backToShop(c, () => { busy = false; res(); }); else { busy = false; res(); } }, 550);
+    setTimeout(() => { document.body.classList.remove('space'); flash(false); const c = cur; cur = -1; paintDock(); paintBar(); if (world) world.backToShop(c, () => { free(); res(); }); else { free(); res(); } }, 450);
   });
 }
-function hop(d) { stopSpeak(); const n = (cur + d + BOOKS.length) % BOOKS.length; if (!world) { cur = n; paintPanel(n); return; } busy = true; flash(true, BOOKS[n].cover[2]); setTimeout(() => { cur = n; history.replaceState(null, '', '#' + BOOKS[n].id); world.enterSpace(BOOKS[n].id, 0.7); sound.mood(BOOKS[n].theme); paintNow(); paintPanel(n); flash(false); busy = false; if (!spokenOnce.has(BOOKS[n].id)) { spokenOnce.add(BOOKS[n].id); speak(vkey(BOOKS[n])); } }, 550); }
+function hop(d) { if (busy) { pending = (cur + d + BOOKS.length) % BOOKS.length; return; } jumpBook((cur + d + BOOKS.length) % BOOKS.length); }
 
 function goStation(name, quiet) {
   return new Promise(res => {
-    if (busy) return res(); station = name; sound.tap(); document.body.classList.add('station'); paintStation(name);
+    if (busy) return res(); station = name; sound.tap(); document.body.classList.add('station'); paintStation(name); paintBar();
     const arrive = () => { if (!quiet && !spokenOnce.has(name)) { spokenOnce.add(name); speak(name); } res(); };
     if (world) world.station(name, arrive); else arrive();
   });
 }
-function leaveStation(silent) { station = null; stopSpeak(); document.body.classList.remove('station'); if (!silent && world) world.station('hall'); }
+function leaveStation(silent) { station = null; stopSpeak(); document.body.classList.remove('station'); paintBar(); if (!silent && world) world.station('hall'); }
 function paintStation(name) {
   $('#panel').scrollTop = 0;
   const close = `<div class="row" style="margin-top:10px"><button class="btn" id="sback">🏛️ Back to the hall</button></div>`;
@@ -247,7 +283,7 @@ function paintModal(msg, bad) {
 }
 function done() { closeModal(); toast('You are in ✨ Every book is now open for you.'); const i = after; after = -1; setTimeout(() => { if (i >= 0) { if (cur === i && document.body.classList.contains('space')) paintPanel(i); else choose(i); } }, 400); }
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
-addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#modal').classList.contains('on')) closeModal(); else if (touring) endTour(); else if (station) leaveStation(); else if (document.body.classList.contains('space')) back(); } });
+addEventListener('keydown', e => { if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && cur >= 0 && document.body.classList.contains('space') && !e.target.closest('input,textarea,select,[contenteditable]') && !$('#modal').classList.contains('on')) { hop(e.key === 'ArrowRight' ? 1 : -1); return; } if (e.key === 'Escape') { if ($('#modal').classList.contains('on')) closeModal(); else if (touring) endTour(); else if (station) leaveStation(); else if (document.body.classList.contains('space')) back(); } });
 $('#acc').onclick = () => openAuth(user ? 'in' : 'up');
 let tt = null; function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 3200); }
 

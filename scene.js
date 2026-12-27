@@ -609,13 +609,16 @@ export function createWorld(canvas, books, author, hooks) {
     get xr() { return xrOK; }, enterXR,
     intro(done) { mode = 'intro'; tweenTo(OVER.pos, OVER.tgt, 3.2, () => { mode = 'shop'; done && done(); }); },
     focus(i, done) { focus = i; mode = 'focus'; const bk = shop.heroes[i], B = bk.userData.base; const dir = new THREE.Vector3(B.x, 0, B.z).normalize(); if (dir.lengthSq() < 0.01) dir.set(0, 0, 1);
-      const pos = new THREE.Vector3(B.x + dir.x * 1.25, B.y + 0.35, B.z + Math.max(0.9, dir.z * 1.25 + 0.6)); tweenTo(pos, new THREE.Vector3(B.x, B.y + 0.22, B.z), 1.4, () => {
+      const pos = new THREE.Vector3(B.x + dir.x * 1.25, B.y + 0.35, B.z + Math.max(0.9, dir.z * 1.25 + 0.6)); tweenTo(pos, new THREE.Vector3(B.x, B.y + 0.22, B.z), 1.0, () => {
         const h = bk.userData.hinge, g = bk.userData.glow, inner = bk.userData.inner, s0 = performance.now();
-        (function open() { const k = Math.min(1, (performance.now() - s0) / (reduced ? 200 : 1100)), e = ease(k); h.rotation.y = -e * 2.0; g.material.opacity = e; g.scale.setScalar(0.1 + e * 3.2); inner.emissiveIntensity = e * 1.6; if (k < 1) requestAnimationFrame(open); else done && done(); })(); }); },
+        (function open() { const k = Math.min(1, (performance.now() - s0) / (reduced ? 200 : 750)), e = ease(k); h.rotation.y = -e * 2.0; g.material.opacity = e; g.scale.setScalar(0.1 + e * 3.2); inner.emissiveIntensity = e * 1.6; if (k < 1) requestAnimationFrame(open); else done && done(); })(); }); },
     enterSpace(id, strength = 0.7) { const sp = space(id); sp.scene.traverse(ptsPR); sp.enter && sp.enter(); curSpace = sp; spaceT0 = clock.getElapsedTime(); look.tx = look.ty = 0; setScene(sp.scene, strength); mode = 'space'; },
     backToShop(i, done) { curSpace = null; setScene(shop.scene, 0.55); const bk = shop.heroes[i]; bk.userData.hinge.rotation.y = 0; bk.userData.glow.material.opacity = 0; bk.userData.inner.emissiveIntensity = 0; mode = 'focus';
-      tweenTo(OVER.pos, OVER.tgt, 1.3, () => { focus = -1; mode = 'shop'; done && done(); }); },
-    station(name, done) { if (name === 'hall') { tweenTo(OVER.pos, OVER.tgt, 1.8, () => { mode = 'shop'; done && done(); }); return; } const [p, t] = STATIONS[name]; mode = 'shop'; tweenTo(p, t, 2, done); },
+      tweenTo(OVER.pos, OVER.tgt, 1.0, () => { focus = -1; mode = 'shop'; done && done(); }); },
+    station(name, done) { if (name === 'hall') { tweenTo(OVER.pos, OVER.tgt, 1.1, () => { mode = 'shop'; done && done(); }); return; } const [p, t] = STATIONS[name]; mode = 'shop'; tweenTo(p, t, 1.2, done); },
+    toStation(name, done) { if (focus >= 0) { const bk = shop.heroes[focus]; bk.userData.hinge.rotation.y = 0; bk.userData.glow.material.opacity = 0; bk.userData.inner.emissiveIntensity = 0; focus = -1; }
+      curSpace = null; setScene(shop.scene, 0.55); mode = 'shop'; const [p, t] = name === 'hall' ? [OVER.pos, OVER.tgt] : STATIONS[name];
+      cam.pos.copy(p).add(new THREE.Vector3().subVectors(p, t).normalize().multiplyScalar(1.2)); cam.tgt.copy(t); tweenTo(p, t, 0.8, done); },
     get tod() { return shop.tod; },
     setPortrait(url) { new THREE.TextureLoader().load(url, t => { t.colorSpace = THREE.SRGBColorSpace; shop.stations.study.traverse(o => { if (o.userData.portrait) { o.material.map = t; o.material.emissiveMap = t; o.material.needsUpdate = true; } }); }); },
     celebrate(book, onBurst) { if (!book) { party.on = false; if (party.hall) party.hall.on = false; if (party.fw) party.fw.on = false; return; }
