@@ -6,7 +6,7 @@
 <title>The Holy Bible · The Living Library</title>
 <meta name="description" content="The Holy Bible in nine public-domain versions, read aloud with sound and light. Part of The Living Library by Engr. (Dr.) Joseph Yusuf ONNI.">
 <meta property="og:title" content="The Holy Bible · The Living Library">
-<meta property="og:description" content="Ten versions in English and Yorùbá, 66 books, read aloud with sound and light.">
+<meta property="og:description" content="Twelve versions in English, Yorùbá, Hausa and Igbo, 66 books, read aloud with sound and light.">
 <meta property="og:image" content="https://onnijoseph.github.io/bible/share.jpg">
 <meta property="og:url" content="https://onnijoseph.github.io/bible/">
 <meta name="twitter:card" content="summary_large_image">
@@ -18,7 +18,7 @@
 @font-face{font-family:Fraunces;font-weight:400;font-style:italic;src:url(../fonts/fraunces-latin-400-italic.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Noto Serif Yo";font-weight:400;src:url(../fonts/noto-serif-yo-Regular.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Noto Serif Yo";font-weight:700 900;src:url(../fonts/noto-serif-yo-Bold.woff2) format("woff2");font-display:swap}
-[lang=yo]{font-family:"Noto Serif Yo",var(--serif);--vf:"Noto Serif Yo",var(--serif)}
+[lang=yo],[lang=ha],[lang=ig]{font-family:"Noto Serif Yo",var(--serif);--vf:"Noto Serif Yo",var(--serif)}
 @font-face{font-family:Inter;font-weight:400;src:url(../fonts/inter-latin-400-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Inter;font-weight:600;src:url(../fonts/inter-latin-600-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Inter;font-weight:700;src:url(../fonts/inter-latin-700-normal.woff2) format("woff2");font-display:swap}
@@ -131,6 +131,8 @@ const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g
 const VERSIONS = [
   ['KJV', 'King James Version', '1611, standard text of 1769. The version most loved in Celestial worship and quoted throughout this library.'],
   ['YOR', 'Bíbélì Mímọ́ (Yorùbá)', 'The Holy Bible in today\u2019s Yorùbá, with full tone marks: Bíbélì Mímọ́ ní Èdè Yorùbá Òde-Òní. © 2017 Biblica, Inc., shared under the Creative Commons Attribution-ShareAlike 4.0 licence. Verse numbers follow the English order used in this library.'],
+  ['HAU', 'Littafi Mai Tsarki (Hausa)', 'The Holy Bible in Hausa: Littafi Mai Tsarki, Sabon Rai Don Kowa. © 2020 Biblica, Inc., shared under the Creative Commons Attribution-ShareAlike 4.0 licence. Verse numbers follow the English order used in this library.'],
+  ['IBO', 'Baịbụl Nsọ (Igbo)', 'The Holy Bible in today\u2019s Igbo: Baịbụlụ Nsọ nʼIgbo Ndị Ugbu a. © 2020 Biblica, Inc., shared under the Creative Commons Attribution-ShareAlike 4.0 licence. Verse numbers follow the English order used in this library.'],
   ['NHEB', 'New Heart English Bible', 'A modern English translation in clear, everyday language.'],
   ['BSB', 'Berean Standard Bible', 'A modern translation, faithful to the original languages and easy to read.'],
   ['ASV', 'American Standard Version', '1901. A careful revision of the King James, known for accuracy.'],
@@ -163,11 +165,12 @@ window.ONNI_RA = {
   book: () => 'bible-' + st.ver.toLowerCase(),
   url: hx => `voice/${st.ver}/${hx}.mp3`,
   ready: () => fetch(`voice/${st.ver}/on.txt`, { cache: 'no-cache' }).then(r => r.ok),
-  lang: () => st.ver === 'YOR' ? 'yo' : 'en'
+  lang: () => LC[st.ver] || 'en'
 };
-const LG = v => v === 'YOR' ? ' lang="yo"' : '';
+const LC = { YOR: 'yo', HAU: 'ha', IBO: 'ig' };
+const LG = v => LC[v] ? ` lang="${LC[v]}"` : '';
 const VT = t => t ? esc(t) : '<span class="join ra-skip">(printed together with the verse before)</span>';
-$('#verSel').innerHTML = VERSIONS.map(v => `<option value="${v[0]}">${v[0] === 'YOR' ? 'Yorùbá' : v[0]}</option>`).join('');
+$('#verSel').innerHTML = VERSIONS.map(v => `<option value="${v[0]}">${({ YOR: 'Yorùbá', HAU: 'Hausa', IBO: 'Igbo' })[v[0]] || v[0]}</option>`).join('');
 $('#verSel').value = st.ver;
 $('#verSel').onchange = e => { st.ver = e.target.value; save(); window.ONNI_READ && (ONNI_READ.stop(), ONNI_READ.recheck()); toast('📖 ' + verName(st.ver)); route(); };
 $('#thBtn').onclick = () => { st.theme = { light: 'sepia', sepia: 'dark', dark: 'light' }[st.theme] || 'light'; document.documentElement.dataset.theme = st.theme; save(); paintTop(); };
@@ -209,19 +212,19 @@ async function route() {
 }
 async function home() {
   const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5), [vb, vc, vv] = VOTD[day % VOTD.length], p = st.pos;
-  $('#main').innerHTML = `<section class="hero"><div class="k">📜 The Living Library</div><h1>The Holy Bible</h1><p>Sixty-six books in ten versions, in English and Yorùbá. Read it, compare versions side by side, mark the verses that speak to you, and listen to it read aloud with sound and light.</p>
+  $('#main').innerHTML = `<section class="hero"><div class="k">📜 The Living Library</div><h1>The Holy Bible</h1><p>Sixty-six books in twelve versions, in English, Yorùbá, Hausa and Igbo. Read it, compare versions side by side, mark the verses that speak to you, and listen to it read aloud with sound and light.</p>
     <div class="row">${p ? `<a class="btn main" href="#${p.b}-${p.c}">▶ Continue: ${esc(nameCh(p.b, p.c))}</a>` : `<a class="btn main" href="#1-1">📖 Begin at Genesis</a>`}<a class="btn" href="#40-1">✝️ The New Testament</a><a class="btn" href="#19-23">🎶 Psalm 23</a></div></section>
     <div class="card votd"><h2>🌅 Verse for today</h2><q id="votd">…</q><a class="r" href="#${vb}-${vc}-${vv}">${esc(refOf(vb, vc, vv))} · ${esc(st.ver)}</a></div>
     ${SECTIONS.map(s => `<div class="sec"><h3 style="--c:${s[1]}"><i></i>${s[4]} ${s[0]}</h3><div class="bgrid">${BOOKS.slice(s[2] - 1, s[3]).map((n, k) => `<a class="bk" style="--c:${s[1]}" href="#${s[2] + k}-1" data-b="${s[2] + k}">${esc(n)}<small>${CH[s[2] + k - 1]} chapter${CH[s[2] + k - 1] > 1 ? 's' : ''}</small></a>`).join('')}</div></div>`).join('')}
-    <div class="card"><h2>📚 About these versions</h2><p class="note">The English versions here are in the public domain. The Yorùbá Bible, with full tone marks, is shared by Biblica under an open licence. All of them can be read and shared freely. Newer versions such as the NIV, NKJV and NLT are under copyright and cannot be included without permission from their publishers.</p><a class="btn" style="color:var(--ink);border-color:var(--line);background:var(--bg)" href="#versions">See all ten versions</a></div>`;
+    <div class="card"><h2>📚 About these versions</h2><p class="note">The English versions here are in the public domain. The Yorùbá (with full tone marks), Hausa and Igbo Bibles are shared by Biblica under an open licence. All of them can be read and shared freely. Newer versions such as the NIV, NKJV and NLT are under copyright and cannot be included without permission from their publishers.</p><a class="btn" style="color:var(--ink);border-color:var(--line);background:var(--bg)" href="#versions">See all twelve versions</a></div>`;
   $('#main').querySelectorAll('.bk').forEach(a => a.onclick = e => { const b = +a.dataset.b; if (CH[b - 1] > 1) { e.preventDefault(); pickCh(b); } });
   scrollTo(0, 0);
-  try { const d = await load(st.ver, vb); $('#votd').textContent = d[vc - 1][vv - 1]; if (st.ver === 'YOR') $('#votd').lang = 'yo'; } catch (e) { $('#votd').textContent = ''; }
+  try { const d = await load(st.ver, vb); $('#votd').textContent = d[vc - 1][vv - 1]; if (LC[st.ver]) $('#votd').lang = LC[st.ver]; } catch (e) { $('#votd').textContent = ''; }
 }
 function versions() {
-  $('#main').innerHTML = `<div class="chead"><div class="k">📚 The versions</div><h1>Ten versions of the Bible</h1></div><div class="card vlist">${VERSIONS.map(v => `<div class="vi"><b>${v[0]}</b><span><strong>${esc(v[1])}</strong>${esc(v[2])}</span></div>`).join('')}</div>
+  $('#main').innerHTML = `<div class="chead"><div class="k">📚 The versions</div><h1>Twelve versions of the Bible</h1></div><div class="card vlist">${VERSIONS.map(v => `<div class="vi"><b>${v[0]}</b><span><strong>${esc(v[1])}</strong>${esc(v[2])}</span></div>`).join('')}</div>
   <div class="card"><h2>🔊 Listening</h2><p class="note">Tap 🔊 Listen on any chapter. Where the author's recorded voice is ready for a version, the Bible is read in it, recreated with AI from the author's own recordings, with the author's permission. Until then your device's voice reads it, with the same sound and light.</p></div>
-  <div class="card"><h2>⚖️ Copyright</h2><p class="note">Every English version here is in the public domain. The Berean Standard Bible has been dedicated to the public domain by its translators. The Yorùbá Bible, Bíbélì Mímọ́ ní Èdè Yorùbá Òde-Òní, is © 2017 Biblica, Inc. and is shared here under the <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">Creative Commons Attribution-ShareAlike 4.0</a> licence. Its verse numbers have been arranged to follow the English order used in this library; in a few places two verses are printed together. Versions under copyright (NIV, NKJV, ESV, NLT, AMP, The Message and others) are not included.</p></div>`;
+  <div class="card"><h2>⚖️ Copyright</h2><p class="note">Every English version here is in the public domain. The Berean Standard Bible has been dedicated to the public domain by its translators. The Yorùbá Bible (Bíbélì Mímọ́ ní Èdè Yorùbá Òde-Òní, © 2017), the Hausa Bible (Littafi Mai Tsarki, Sabon Rai Don Kowa, © 2020) and the Igbo Bible (Baịbụlụ Nsọ nʼIgbo Ndị Ugbu a, © 2020) are by Biblica, Inc. and are shared here under the <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">Creative Commons Attribution-ShareAlike 4.0</a> licence. Their verse numbers have been arranged to follow the English order used in this library; in a few places two verses are printed together. Versions under copyright (NIV, NKJV, ESV, NLT, AMP, The Message and others) are not included.</p></div>`;
   scrollTo(0, 0);
 }
 async function chapter(b, c, v) {
@@ -251,7 +254,7 @@ async function verseSheet(b, c, v) {
   $('#vCopy').onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(share + '\n' + url) : Promise.reject()).then(() => toast('📋 Copied')).catch(() => toast('Could not copy')); };
   $('#vShare').onclick = () => { if (navigator.share) navigator.share({ title: ref, text: share, url }).catch(() => { }); else open('https://wa.me/?text=' + encodeURIComponent(share + '\n' + url), '_blank', 'noopener'); };
   $('#vRead').onclick = () => { closeSheet(); if (window.ONNI_READ && p) ONNI_READ.from(p); };
-  $('#vCmp').onclick = async () => { const out = $('#cmpOut'); out.innerHTML = '<p class="note">Loading…</p>'; const r = await Promise.all(VERSIONS.map(x => load(x[0], b).then(d => [x, d[c - 1][v - 1]]).catch(() => [x, '']))); out.innerHTML = r.map(([x, t]) => `<p${LG(x[0])}><b>${x[0]} · ${esc(x[1])}</b>${t === '' && x[0] === 'YOR' ? VT('') : esc(t || '')}</p>`).join(''); };
+  $('#vCmp').onclick = async () => { const out = $('#cmpOut'); out.innerHTML = '<p class="note">Loading…</p>'; const r = await Promise.all(VERSIONS.map(x => load(x[0], b).then(d => [x, d[c - 1][v - 1]]).catch(() => [x, '']))); out.innerHTML = r.map(([x, t]) => `<p${LG(x[0])}><b>${x[0]} · ${esc(x[1])}</b>${t === '' && LC[x[0]] ? VT('') : esc(t || '')}</p>`).join(''); };
 }
 let sq = '';
 function search() {
@@ -262,10 +265,10 @@ function search() {
     sq = q.trim(); const res = $('#res'); if (sq.length < 2) { res.innerHTML = ''; return; }
     res.innerHTML = '<p class="note">Searching all 66 books…</p>';
     const all = await Promise.all(BOOKS.map((_, i) => load(st.ver, i + 1).catch(() => [])));
-    // tone marks are ignored, so Olorun finds Ọlọ́run
-    const fold = x => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), fq = fold(sq), hits = [];
+    // tone marks and hooked letters are ignored, so Olorun finds Ọlọ́run and kaunaci finds ƙaunaci
+    const fold = x => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ɓ/g, 'b').replace(/ɗ/g, 'd').replace(/ƙ/g, 'k').replace(/ƴ/g, 'y'), fq = fold(sq), hits = [];
     all.forEach((bk, bi) => bk.forEach((ch, ci) => ch.forEach((t, vi) => { if (t && fold(t).includes(fq)) hits.push([bi + 1, ci + 1, vi + 1, t]); })));
-    const hre = new RegExp([...fq].map(ch => ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\p{M}*').join(''), 'giu');
+    const hre = new RegExp([...fq].map(ch => (({ b: '[bɓ]', d: '[dɗ]', k: '[kƙ]', y: '[yƴ]' })[ch] || ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) + '\\p{M}*').join(''), 'giu');
     const mk = t => { const n = t.normalize('NFD'); let o = '', k = 0; n.replace(hre, (m, at) => { o += esc(n.slice(k, at)) + `<mark>${esc(m)}</mark>`; k = at + m.length; return m; }); return (o + esc(n.slice(k))).normalize('NFC'); };
     res.innerHTML = `<p class="note">${hits.length ? hits.length + ' verse' + (hits.length > 1 ? 's' : '') + (hits.length > 300 ? ', showing the first 300' : '') : 'No verses found. Try another word.'}</p>` + hits.slice(0, 300).map(([b, c, v, t]) => `<a href="#${b}-${c}-${v}"${LG(st.ver)}><b>${esc(refOf(b, c, v))}</b>${mk(t)}</a>`).join('');
   }
