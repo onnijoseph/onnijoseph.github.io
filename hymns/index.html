@@ -120,6 +120,7 @@ let RECS = null; const recs = () => RECS || (RECS = fetch('data/ccc-rec.json').t
 let filt = { q: '', g: 'All' };
 const EN = () => st.ccl === 'English';
 const celRow = h => EN() && h.te ? { n: h.n, t: h.te, f: h.fe, g: h.ge, cat: h.ge, v: h.v } : { n: h.n, t: h.t || h.te, f: h.f || h.fe, g: h.g || h.ge, cat: h.g || h.ge, v: h.v };
+const RSV = (c, q) => { q = String(q).trim(); return CC(c).bi && /^\d+$/.test(q) && +q >= 1 && +q <= 978 ? `Hymn ${+q} is one of the numbers the Celestial hymn book keeps reserved. No words have been printed for it yet, so it is not in this book.` : ''; };
 const celView = h => { const want = EN() ? 'en' : 'yo', x = h[want] || h.yo || h.en; return { n: h.n, t: x.t, f: x.f, cat: x.cat, st: x.st, a: '', c: '', tune: '', lang: h[want] ? want : (h.yo ? 'yo' : 'en'), has: { yo: !!h.yo, en: !!h.en }, tr: x.tr || '' }; };
 const langBar = (has) => `<div class="lang ra-skip" id="hl" role="group" aria-label="Language"><button data-l="Yoruba" aria-pressed="${!EN()}" ${has && !has.yo ? 'disabled' : ''}>Yorùbá</button><button data-l="English" aria-pressed="${EN()}" ${has && !has.en ? 'disabled' : ''}>English</button></div>`;
 const bindLang = () => { const el = $('#hl'); if (el) el.onclick = e => { const b = e.target.closest('[data-l]'); if (!b || b.disabled) return; st.ccl = b.dataset.l; save(); route(); }; };
@@ -156,7 +157,7 @@ async function coll(c) {
     ${groups.length > 2 ? `<div class="chips" id="chips">${groups.map(g => `<button class="chip" data-g="${esc(g)}" aria-pressed="${filt.g === g}">${esc(g)}</button>`).join('')}</div>` : ''}
     <div class="list" id="list"></div><p class="note" style="margin-top:14px">Source: ${esc(C.src)}. 🎵 marks hymns that play with music.</p>`;
   const paint = () => { const q = filt.q.toLowerCase().trim(); const r = list.filter(h => (filt.g === 'All' || h.g === filt.g) && (!q || String(h.n) === q || [h.t, h.f, h.a, h.c, h.tune, h.cat, h.s].join(' ').toLowerCase().includes(q)));
-    $('#list').innerHTML = r.length ? r.slice(0, 600).map(h => row0(c, h)).join('') + (r.length > 400 ? `<p class="note" style="padding:12px 0">Showing 400 of ${r.length}. Search to narrow the list.</p>` : '') : '<p class="note" style="padding:16px 0">No hymns found. Try another word.</p>'; };
+    $('#list').innerHTML = r.length ? r.slice(0, 600).map(h => row0(c, h)).join('') + (r.length > 400 ? `<p class="note" style="padding:12px 0">Showing 400 of ${r.length}. Search to narrow the list.</p>` : '') : `<p class="note" style="padding:16px 0">${RSV(c, filt.q) || 'No hymns found. Try another word.'}</p>`; };
   $('#q').oninput = e => { filt.q = e.target.value; paint(); }; $('#sf').onsubmit = e => { e.preventDefault(); const q = filt.q.trim(); if (/^\d+$/.test(q) && list.find(h => h.n === +q)) location.hash = c + '-' + q; };
   const ch = $('#chips'); if (ch) ch.onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; filt.g = b.dataset.g; ch.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', String(x === b))); paint(); };
   paint(); bindLang(); scrollTo(0, 0);
@@ -165,7 +166,7 @@ async function coll(c) {
 let H = null;
 async function hymn(c, n) {
   $('#main').innerHTML = '<div class="ld">🎶 Opening…</div>';
-  let h, list; try { [h, list] = await Promise.all([load(c, n), idx(c)]); if (CC(c).bi) { h = celView(h); list = list.map(celRow); } } catch (e) { $('#main').innerHTML = '<div class="ld">This hymn could not be loaded. Please check your connection and try again.</div>'; return; }
+  let h, list; try { [h, list] = await Promise.all([load(c, n), idx(c)]); if (CC(c).bi) { h = celView(h); list = list.map(celRow); } } catch (e) { $('#main').innerHTML = `<div class="ld">${(navigator.onLine && RSV(c, n)) || 'This hymn could not be loaded. Please check your connection and try again.'}</div>`; return; }
   const k = c + '-' + n; st.recent = [k].concat(st.recent.filter(x => x !== k)).slice(0, 10); save();
   const C = CC(c), i = list.findIndex(x => x.n === n), prev = list[i - 1], next = list[i + 1];
   let tune = h, tuneFrom = null;
